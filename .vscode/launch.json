@@ -1,0 +1,35 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Frontend: Vite + Chrome",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev",
+      "cwd": "${workspaceFolder}",
+      "env": { "NO_COLOR": "1" },
+      // Quando o Vite imprimir a URL, abre o Chrome já com o debugger conectado
+      // (breakpoints nos .tsx funcionam direto no editor).
+      "serverReadyAction": {
+        "pattern": "Local:\\s+(https?://\\S+)",
+        "uriFormat": "%s",
+        "action": "debugWithChrome",
+        "webRoot": "${workspaceFolder}"
+      }
+    },
+    {
+      "name": "Frontend: só Vite",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Frontend: preview do build (PWA)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run build && npm run preview",
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}
