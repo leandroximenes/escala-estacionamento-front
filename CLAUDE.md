@@ -47,6 +47,18 @@ frontend/
 - `npm run preview`: serve o `dist/` localmente, para testar PWA/instalação
   (abre em `http://localhost:4173/`)
 - `npm run lint`: oxlint
+- `npm run release`: nova versão com **release-it** (`.release-it.js`): roda lint e
+  build, sobe a versão no `package.json`, atualiza o `CHANGELOG.md`, commita
+  `chore(release): vX.Y.Z`, cria a tag e envia para o GitHub
+- `npm run deploy`: `git push heroku main`
+
+### Versionamento (SemVer, commits desde a última tag)
+
+- breaking change (`feat!:`, `fix!:`, `BREAKING CHANGE`) → `1.2.3` → `2.0.0`
+- algum `feat` → `1.2.3` → `1.3.0`
+- só outros tipos (`fix`, `docs`, `chore`, `refactor`...) → `1.2.3` → `1.2.4`
+
+Exige branch `main`, arquivos rastreados sem mudanças e upstream configurado.
 
 ### Rodar/debugar pelo Cursor
 
@@ -81,8 +93,9 @@ Abra o workspace `../escala-estacionamento.code-workspace`. Em Run and Debug:
 
 ## Deploy: Heroku
 
-- App próprio no Heroku (plano Eco, dorme quando ocioso). A URL dele é o link que
-  as pessoas abrem no celular para instalar o app.
+- App **`estacionamento`** no Heroku (plano Eco, dorme quando ocioso), remote git `heroku`.
+  URL: https://estacionamento-4c4f6fac9484.herokuapp.com. É o link que as pessoas
+  abrem no celular para instalar o app.
 - O buildpack Node roda `npm install` → `npm run build` → `npm start`
   (`serve -s dist`). A versão do Node vem de `engines` no `package.json`.
 - O `serve` fica em `dependencies` (e não em `devDependencies`), porque roda em
@@ -90,9 +103,10 @@ Abra o workspace `../escala-estacionamento.code-workspace`. Em Run and Debug:
 - O Heroku serve via HTTPS (requisito para PWA e service worker).
 
 ```bash
-heroku create <app-front>                         # uma vez; remote "heroku"
-heroku config:set VITE_API_URL=https://<app-backend>.herokuapp.com
+# já configurado:
+#   VITE_API_URL=https://estacionamento-backend-96cbb4e79245.herokuapp.com
 git push heroku main
 ```
 
-Depois, no app do **backend**: `CORS_ALLOWED_ORIGINS=https://<app-front>.herokuapp.com`.
+No backend, `CORS_ALLOWED_ORIGINS` já libera https://estacionamento-4c4f6fac9484.herokuapp.com.
+Se a URL do front mudar, atualize as duas pontas.
