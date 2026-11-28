@@ -1,9 +1,9 @@
 :root {
-  --bg: #f8fafc;
+  --bg: #fdf3e3; /* creme do logo */
   --surface: #ffffff;
   --text: #0f172a;
-  --muted: #64748b;
-  --primary: #1e3a8a;
+  --muted: #56607a;
+  --primary: #0b3d91; /* azul do logo */
   --ok: #15803d;
   --warn: #b45309;
   --error: #b91c1c;
