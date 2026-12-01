@@ -2,10 +2,109 @@
 
 const API_URL = import.meta.env.VITE_API_URL ?? ''
 
+// --- Tipos (espelham o openapi.yaml) ---
+
 export type Health = {
   status: 'ok' | 'degraded'
   database: 'ok' | 'unavailable' | 'not_configured'
 }
+
+export type User = {
+  id: number
+  email: string
+  name: string // nome do Google
+  pictureUrl: string | null
+  screenName: string | null // nome de exibição escolhido no cadastro
+  birthDate: string | null // YYYY-MM-DD
+  whatsapp: string | null // +55DDNNNNNNNNN
+  profileComplete: boolean
+}
+
+export type LoginResponse = {
+  token: string
+  expiresAt: string
+  user: User
+}
+
+export type ProfileInput = {
+  screenName: string
+  birthDate: string
+  whatsapp: string
+}
+
+export type ProfileField = keyof ProfileInput
+export type FieldErrors = Partial<Record<ProfileField, 'required' | 'invalid'>>
+
+type ErrorBody = { error: string; fields?: FieldErrors }
+
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string
+  readonly fields?: FieldErrors
+
+  constructor(status: number, body?: ErrorBody) {
+    super(body?.error ?? `HTTP ${status}`)
+    this.status = status
+    this.code = body?.error ?? 'unknown'
+    this.fields = body?.fields
+  }
+}
+
+// --- Token de sessão ---
+// Fica no localStorage (não em cookie: front e back estão em sites diferentes
+// e o Safari bloqueia cookies de terceiros). Veja o design da change add-google-login.
+
+const TOKEN_KEY = 'session_token'
+
+export const sessionToken = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+}
+
+// Quem cuida do estado de login (AuthProvider) registra aqui o que fazer
+// quando a API responde 401 para um token enviado.
+let unauthorizedHandler: (() => void) | null = null
+
+export function onUnauthorized(handler: (() => void) | null) {
+  unauthorizedHandler = handler
+}
+
+type RequestOptions = {
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  body?: unknown
+  signal?: AbortSignal
+}
+
+// apiFetch é a base das chamadas: injeta o token, serializa o JSON e
+// transforma respostas de erro em ApiError.
+async function apiFetch<T>(path: string, { method = 'GET', body, signal }: RequestOptions = {}): Promise<T> {
+  const token = sessionToken.get()
+  const headers: Record<string, string> = {}
+  if (token) headers.Authorization = `Bearer ${token}`
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+
+  const res = await fetch(`${API_URL}${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal,
+  })
+
+  if (res.ok) {
+    return (res.status === 204 ? undefined : await res.json()) as T
+  }
+
+  const errorBody = (await res.json().catch(() => undefined)) as ErrorBody | undefined
+  if (res.status === 401 && token) {
+    // Sessão inválida ou expirada: descarta o token e avisa o app.
+    sessionToken.clear()
+    unauthorizedHandler?.()
+  }
+  throw new ApiError(res.status, errorBody)
+}
+
+// --- Chamadas ---
 
 // O backend responde 503 com corpo JSON quando o banco está fora do ar,
 // então o corpo é lido mesmo em status de erro.
@@ -15,4 +114,28 @@ export async function getHealth(signal?: AbortSignal): Promise<Health> {
     throw new Error(`HTTP ${res.status}`)
   }
   return (await res.json()) as Health
+}
+
+/** Troca o ID token do Google por uma sessão do app e guarda o token. */
+export async function loginWithGoogle(idToken: string): Promise<User> {
+  const resp = await apiFetch<LoginResponse>('/api/auth/google', { method: 'POST', body: { idToken } })
+  sessionToken.set(resp.token)
+  return resp.user
+}
+
+export function getMe(signal?: AbortSignal): Promise<User> {
+  return apiFetch<User>('/api/me', { signal })
+}
+
+export function updateProfile(input: ProfileInput): Promise<User> {
+  return apiFetch<User>('/api/me', { method: 'PUT', body: input })
+}
+
+/** Encerra a sessão no backend. O token local é apagado mesmo se a chamada falhar. */
+export async function logout(): Promise<void> {
+  try {
+    await apiFetch<void>('/api/auth/session', { method: 'DELETE' })
+  } finally {
+    sessionToken.clear()
+  }
 }

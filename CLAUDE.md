@@ -13,7 +13,9 @@ Leia também o `../CLAUDE.md` (visão geral e convenções comuns).
   qualquer rota, e o Vite faz o mesmo em dev.
 - Lint: **oxlint** (`.oxlintrc.json`).
 - Telas atuais:
-  - `/`: home, com o logo "alicerce" (sem regras de negócio ainda)
+  - `/`: home, com o logo "alicerce"; deslogada mostra "Entrar com Google",
+    logada mostra foto, nome de exibição e "Sair" (sem regras de escala ainda)
+  - `/cadastro`: cadastro complementar obrigatório (nome de exibição, nascimento, WhatsApp)
   - `/status`: consulta `GET /api/health` e mostra o status da API e do banco
     (sem link na interface: acesso só digitando a URL)
 
@@ -31,11 +33,14 @@ frontend/
     ├── App.tsx           ← rotas (BrowserRouter)
     ├── pages/            ← uma tela por arquivo (Página.tsx + Página.css)
     │   ├── HomePage.*
+    │   ├── ProfilePage.*  ← /cadastro
     │   └── StatusPage.*
     ├── assets/logo.svg   ← logo usado nas telas (cópia de public/icons/icon.svg)
     ├── index.css         ← tokens de cor (azul #0b3d91, creme #fdf3e3) e estilos globais
-    ├── vite-env.d.ts     ← tipos de import.meta.env (VITE_API_URL)
-    └── api/client.ts     ← chamadas à API (espelha ../backend/openapi.yaml)
+    ├── vite-env.d.ts     ← tipos de import.meta.env (VITE_API_URL, VITE_GOOGLE_CLIENT_ID)
+    ├── auth/             ← login: Google Identity Services, AuthProvider, guarda de rotas
+    ├── components/       ← componentes reutilizáveis (Avatar)
+    └── api/client.ts     ← chamadas à API (espelha ../backend/openapi.yaml) e token de sessão
 ```
 
 ## Comandos
@@ -90,6 +95,18 @@ Abra o workspace `../escala-estacionamento.code-workspace`. Em Run and Debug:
     (lida **no build**: mudou o valor, precisa de novo deploy).
 - Toda chamada nova entra em `src/api/client.ts`, com tipos iguais aos do `openapi.yaml`.
 - A porta 5173 é fixa (`strictPort`), porque é a origem liberada no CORS do backend em dev.
+- Sessão: o token vai no header `Authorization: Bearer` (guardado no `localStorage`),
+  não em cookie. Um `401` apaga o token e volta para a home deslogada.
+
+## Login com Google
+
+- `VITE_GOOGLE_CLIENT_ID`: Client ID OAuth (tipo Web) do Google Cloud Console, lido **no build**.
+  - **dev:** em `.env.local` (ignorado pelo git; modelo em `.env.example`);
+  - **produção:** Config Var do app frontend no Heroku (mudou, precisa de novo deploy).
+- Sem ele, o botão aparece desabilitado. O backend usa o mesmo valor em `GOOGLE_CLIENT_ID`.
+- No Console do Google, as origens JavaScript autorizadas precisam incluir
+  `http://localhost`, `http://localhost:5173` e a URL do front no Heroku.
+  Use `localhost` (não `127.0.0.1`) no navegador.
 
 ## Deploy: Heroku
 
