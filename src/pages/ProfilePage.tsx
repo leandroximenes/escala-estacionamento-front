@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { ApiError, updateProfile, type FieldErrors, type ProfileField } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import Avatar from '../components/Avatar'
+import DatePicker from '../components/DatePicker'
 import './ProfilePage.css'
 
 const MESSAGES: Record<ProfileField, Record<'required' | 'invalid', string>> = {
@@ -28,13 +29,6 @@ function maskWhatsApp(value: string): string {
   const ddd = d.slice(0, 2)
   const rest = d.slice(2)
   return rest.length <= 5 ? `(${ddd}) ${rest}` : `(${ddd}) ${rest.slice(0, 5)}-${rest.slice(5)}`
-}
-
-/** Hoje no fuso do aparelho, em YYYY-MM-DD (limite do campo de data). */
-function todayISO(): string {
-  const now = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
 function ProfilePage() {
@@ -105,21 +99,18 @@ function ProfilePage() {
           {fieldError('screenName')}
         </label>
 
-        <label className="field">
-          <span>Data de nascimento</span>
-          <input
-            type="date"
-            name="birthDate"
+        <div className="field">
+          <span id="birthDate-label">Data de nascimento</span>
+          <DatePicker
             value={birthDate}
-            onChange={(e) => setBirthDate(e.target.value)}
-            max={todayISO()}
-            autoComplete="bday"
-            required
-            aria-invalid={!!errors.birthDate}
-            aria-describedby={errors.birthDate ? 'birthDate-error' : undefined}
+            onChange={setBirthDate}
+            title="Data de nascimento"
+            labelledBy="birthDate-label"
+            describedBy={errors.birthDate ? 'birthDate-error' : undefined}
+            invalid={!!errors.birthDate}
           />
           {fieldError('birthDate')}
-        </label>
+        </div>
 
         <label className="field">
           <span>WhatsApp</span>
