@@ -1,18 +1,28 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
+import AuthGate, { PROFILE_PATH } from './auth/AuthGate'
+import { AuthProvider } from './auth/AuthProvider'
 import HomePage from './pages/HomePage'
+import ProfilePage from './pages/ProfilePage'
 import StatusPage from './pages/StatusPage'
 
 // BrowserRouter: URLs limpas (/status). Funciona ao recarregar porque, em
 // produção, o `serve -s` devolve o index.html para qualquer rota.
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/status" element={<StatusPage />} />
-        <Route path="*" element={<HomePage />} />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          {/* Diagnóstico: público, fora da guarda de login/cadastro. */}
+          <Route path="/status" element={<StatusPage />} />
+
+          <Route element={<AuthGate />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path={PROFILE_PATH} element={<ProfilePage />} />
+            <Route path="*" element={<HomePage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   )
 }
 
