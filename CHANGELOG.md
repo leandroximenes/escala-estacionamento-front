@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.0.0...v1.1.0) (2026-12-01)
+
+### Features
+
+* **auth:** Implement authentication flow with Google login, user profile management, and route protection ([63442d5](https://github.com/leandroximenes/escala-estacionamento-front/commit/63442d5a8084677639addb17a70d989de9d6c2d6))
+* **env:** Add example environment configuration and update CLAUDE.md with new features and structure ([dfc10cb](https://github.com/leandroximenes/escala-estacionamento-front/commit/dfc10cb2cf051eebf9b5b3a8d4c799b58fb72b71))
+
 ## 1.0.0 (2026-11-28)
 
 ### Features
