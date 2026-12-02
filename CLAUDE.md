@@ -18,8 +18,8 @@ Leia também o `../CLAUDE.md` (visão geral e convenções comuns).
     "Gerenciar equipe" só para admin, "Sair"); sem regras de escala ainda
   - `/cadastro`: cadastro complementar obrigatório (nome de exibição, nascimento, WhatsApp)
   - `/meus-dados`: o mesmo formulário, para alterar os dados depois do cadastro
-  - `/equipe`: só admin (`AdminGate`); lista de usuários com troca de papel e
-    situação e botão de WhatsApp
+  - `/equipe`: só admin (`AdminGate`); lista de usuários (foto, nome, editar, WhatsApp)
+  - `/equipe/:id`: só admin; papel (select) e acesso ao app (interruptor), gravação imediata
   - `/status`: consulta `GET /api/health` e mostra o status da API e do banco
     (sem link na interface: acesso só digitando a URL)
 
@@ -39,13 +39,14 @@ frontend/
     │   ├── HomePage.*
     │   ├── ProfilePage.*  ← /cadastro e /meus-dados
     │   ├── AdminPage.*    ← /equipe
+    │   ├── UserEditPage.* ← /equipe/:id
     │   ├── LoginCallbackPage.tsx ← /login/callback (volta do Google)
     │   └── StatusPage.*
     ├── assets/logo.svg   ← logo usado nas telas (cópia de public/icons/icon.svg)
     ├── index.css         ← tokens de cor (azul #0b3d91, creme #fdf3e3) e estilos globais
     ├── vite-env.d.ts     ← tipos de import.meta.env (VITE_API_URL, VITE_GOOGLE_CLIENT_ID)
     ├── auth/             ← login com Google (redirecionamento), AuthProvider, guarda de rotas
-    ├── components/       ← componentes reutilizáveis (Avatar)
+    ├── components/       ← componentes reutilizáveis (Avatar, DatePicker, Switch, ConfirmDialog, Toast, PageHeader)
     └── api/client.ts     ← chamadas à API (espelha ../backend/openapi.yaml) e token de sessão
 ```
 
@@ -58,6 +59,7 @@ frontend/
 - `npm run preview`: serve o `dist/` localmente, para testar PWA/instalação
   (abre em `http://localhost:4173/`)
 - `npm run lint`: oxlint
+- `npm run android`: liga a porta 5173 do celular (USB) ao Vite do computador
 - `npm run release`: nova versão com **release-it** (`.release-it.js`): roda lint e
   build, sobe a versão no `package.json`, atualiza o `CHANGELOG.md`, commita
   `chore(release): vX.Y.Z`, cria a tag e envia para o GitHub
@@ -135,7 +137,9 @@ O Google não aceita IP da rede local (`192.168.x.x`) na volta do login. Use:
   a instalação do PWA com `npm run build && npm run preview`). Cadastre
   `https://<túnel>/login/callback` no Console. Os hosts de túnel já estão liberados no
   `vite.config.ts`, e o `/api` vai pelo proxy para o backend local.
-- **Android por USB:** `adb reverse tcp:5173 tcp:5173` e abra `http://localhost:5173` no celular.
+- **Android por USB:** `npm run android` (espera o celular aparecer no adb e faz o
+  `adb reverse tcp:5173 tcp:5173`) e abra `http://localhost:5173` no celular. A regra some
+  quando o cabo desconecta: rode de novo a cada reconexão.
 
 ## Deploy: Heroku
 
