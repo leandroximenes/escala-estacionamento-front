@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.1.0...v1.2.0) (2026-12-02)
+
+### Features
+
+* **admin:** Add AdminPage for user management, including role and status updates; enhance routing with AdminGate ([e1a7539](https://github.com/leandroximenes/escala-estacionamento-front/commit/e1a75394c075761a83cfbe3fb83b267894c4017b))
+
 ## [1.1.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.0.0...v1.1.0) (2026-12-01)
 
 ### Features
