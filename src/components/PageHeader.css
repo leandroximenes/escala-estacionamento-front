@@ -1,0 +1,59 @@
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  max-width: 32rem;
+}
+
+.page-header-home,
+.page-header-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.page-header-home {
+  margin-left: -0.5rem; /* alinha o ícone com a borda do conteúdo */
+  color: var(--primary);
+}
+
+.page-header-home svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.page-header-back {
+  padding: 0 0.5rem;
+  color: var(--muted);
+}
+
+.page-header-home:hover,
+.page-header-home:focus-visible,
+.page-header-back:hover,
+.page-header-back:focus-visible {
+  background: rgb(11 61 145 / 0.08);
+}
+
+.page-header h1 {
+  overflow: hidden;
+  margin: 0 0 0 0.25rem;
+  color: var(--primary);
+  font-size: 1.375rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
