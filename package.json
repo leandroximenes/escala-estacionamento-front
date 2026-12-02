@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "android": "adb wait-for-device && adb reverse tcp:5173 tcp:5173 && adb reverse --list",
     "start": "serve -s dist -l tcp://0.0.0.0:${PORT:-3000}",
     "release": "release-it",
     "deploy": "git push heroku main"
