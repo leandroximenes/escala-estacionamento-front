@@ -1,6 +1,8 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
+import AdminGate from './auth/AdminGate'
 import AuthGate, { PROFILE_PATH } from './auth/AuthGate'
 import { AuthProvider } from './auth/AuthProvider'
+import AdminPage from './pages/AdminPage'
 import HomePage from './pages/HomePage'
 import ProfilePage from './pages/ProfilePage'
 import StatusPage from './pages/StatusPage'
@@ -17,7 +19,11 @@ function App() {
 
           <Route element={<AuthGate />}>
             <Route path="/" element={<HomePage />} />
-            <Route path={PROFILE_PATH} element={<ProfilePage />} />
+            <Route path={PROFILE_PATH} element={<ProfilePage mode="onboarding" />} />
+            <Route path="/meus-dados" element={<ProfilePage mode="edit" />} />
+            <Route element={<AdminGate />}>
+              <Route path="/equipe" element={<AdminPage />} />
+            </Route>
             <Route path="*" element={<HomePage />} />
           </Route>
         </Routes>

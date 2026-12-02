@@ -1,0 +1,139 @@
+.admin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  min-height: 100dvh;
+  padding: 1rem 1rem 2rem;
+}
+
+.admin-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 32rem;
+}
+
+.admin-header .button-link {
+  padding-left: 0;
+}
+
+.admin-header h1 {
+  margin: 0;
+  color: var(--primary);
+  font-size: 1.5rem;
+}
+
+.admin-loading {
+  color: var(--muted);
+}
+
+.admin-error {
+  width: 100%;
+  max-width: 32rem;
+  margin: 0;
+  color: var(--error);
+}
+
+/* Lista em uma coluna */
+.admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 32rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-user {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.1);
+}
+
+.admin-user-inactive {
+  opacity: 0.55;
+}
+
+.admin-user-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.admin-user-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.admin-user-name {
+  font-weight: 600;
+}
+
+.admin-you {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.admin-user-email {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Pílulas de toque (>= 44px) */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--primary);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pill-on {
+  background: var(--primary);
+  color: #fff;
+}
+
+.pill-off {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.pill-static {
+  border-color: #cbd5e1;
+  color: var(--muted);
+  cursor: default;
+}
+
+.pill-whatsapp {
+  margin-left: auto;
+  border-color: var(--ok);
+  background: var(--ok);
+  color: #fff;
+}

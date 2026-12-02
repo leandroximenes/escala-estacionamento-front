@@ -23,10 +23,13 @@ function GoogleSignInButton() {
       setError(null)
       signIn(idToken).catch((err: unknown) => {
         setBusy(false)
+        const code = err instanceof ApiError ? err.code : null
         setError(
-          err instanceof ApiError && err.code === 'invalid_google_token'
-            ? 'Não foi possível entrar com essa conta Google.'
-            : 'Não foi possível entrar agora. Tente de novo.',
+          code === 'account_inactive'
+            ? 'Sua conta está inativa. Fale com um administrador.'
+            : code === 'invalid_google_token'
+              ? 'Não foi possível entrar com essa conta Google.'
+              : 'Não foi possível entrar agora. Tente de novo.',
         )
       })
     }

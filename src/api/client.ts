@@ -9,6 +9,9 @@ export type Health = {
   database: 'ok' | 'unavailable' | 'not_configured'
 }
 
+export type Role = 'volunteer' | 'admin'
+export type Status = 'active' | 'inactive'
+
 export type User = {
   id: number
   email: string
@@ -18,6 +21,8 @@ export type User = {
   birthDate: string | null // YYYY-MM-DD
   whatsapp: string | null // +55DDNNNNNNNNN
   profileComplete: boolean
+  role: Role
+  status: Status
 }
 
 export type LoginResponse = {
@@ -31,6 +36,9 @@ export type ProfileInput = {
   birthDate: string
   whatsapp: string
 }
+
+/** Alteração de papel e/ou situação (PATCH /api/admin/users/{id}). */
+export type AccessInput = { role?: Role; status?: Status }
 
 export type ProfileField = keyof ProfileInput
 export type FieldErrors = Partial<Record<ProfileField, 'required' | 'invalid'>>
@@ -71,7 +79,7 @@ export function onUnauthorized(handler: (() => void) | null) {
 }
 
 type RequestOptions = {
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   signal?: AbortSignal
 }
@@ -129,6 +137,16 @@ export function getMe(signal?: AbortSignal): Promise<User> {
 
 export function updateProfile(input: ProfileInput): Promise<User> {
   return apiFetch<User>('/api/me', { method: 'PUT', body: input })
+}
+
+// --- Administração (só admin; o backend responde 403 para os demais) ---
+
+export function listUsers(signal?: AbortSignal): Promise<User[]> {
+  return apiFetch<User[]>('/api/admin/users', { signal })
+}
+
+export function updateUserAccess(id: number, input: AccessInput): Promise<User> {
+  return apiFetch<User>(`/api/admin/users/${id}`, { method: 'PATCH', body: input })
 }
 
 /** Encerra a sessão no backend. O token local é apagado mesmo se a chamada falhar. */

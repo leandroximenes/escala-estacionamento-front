@@ -1,36 +1,104 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
+import type { Role } from '../api/client'
 import logo from '../assets/logo.svg'
 import { useAuth } from '../auth/AuthContext'
 import GoogleSignInButton from '../auth/GoogleSignInButton'
 import Avatar from '../components/Avatar'
 import './HomePage.css'
 
+// Itens do menu (☰) da home logada. Um item novo é só mais uma linha aqui;
+// `roles` diz quem vê o item (ausente = todos).
+type MenuItem = { label: string; hint: string; to: string; icon: string; roles?: Role[] }
+
+const MENU: MenuItem[] = [
+  { label: 'Meus dados', hint: 'Nome, nascimento e WhatsApp', to: '/meus-dados', icon: '👤' },
+  { label: 'Gerenciar equipe', hint: 'Papéis, situação e contato', to: '/equipe', icon: '👥', roles: ['admin'] },
+]
+
 function HomePage() {
   const { state, signOut } = useAuth()
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  // Esc fecha o menu.
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuOpen])
+
+  const user = state.status === 'authenticated' ? state.user : null
 
   return (
-    <main className="home">
-      <img
-        className="home-logo"
-        src={logo}
-        alt="Alicerce Estacionamento"
-        width={240}
-        height={240}
-      />
-      <h1>Escala Estacionamento</h1>
-      <p className="home-subtitle">A escala do estacionamento na palma da mão.</p>
-
-      {state.status === 'anonymous' && <GoogleSignInButton />}
-
-      {state.status === 'authenticated' && (
-        <section className="home-user" aria-label="Usuário logado">
-          <Avatar user={state.user} />
-          <p className="home-user-name">{state.user.screenName ?? state.user.name}</p>
-          <button type="button" className="button-secondary" onClick={() => void signOut()}>
-            Sair
+    <>
+      {user && (
+        <header className="topbar">
+          <div className="topbar-user">
+            <Avatar user={user} size={40} />
+            <span className="topbar-name">{user.screenName ?? user.name}</span>
+          </div>
+          <button
+            type="button"
+            className="topbar-menu-button"
+            aria-label="Abrir menu"
+            aria-expanded={menuOpen}
+            aria-controls="main-menu"
+            onClick={() => setMenuOpen(true)}
+          >
+            <span aria-hidden="true">☰</span>
           </button>
-        </section>
+        </header>
       )}
-    </main>
+
+      <main className={`home${user ? ' home-logged' : ''}`}>
+        <img
+          className="home-logo"
+          src={logo}
+          alt="Alicerce Estacionamento"
+          width={240}
+          height={240}
+        />
+        <h1>Escala Estacionamento</h1>
+        <p className="home-subtitle">A escala do estacionamento na palma da mão.</p>
+
+        {state.status === 'anonymous' && <GoogleSignInButton />}
+      </main>
+
+      {user && menuOpen && (
+        <div className="menu-overlay" onClick={() => setMenuOpen(false)}>
+          <nav
+            id="main-menu"
+            className="menu-drawer"
+            aria-label="Menu"
+            onClick={(e) => e.stopPropagation()} // toque dentro do painel não fecha
+          >
+            <div className="menu-drawer-header">
+              <span className="menu-drawer-title">Menu</span>
+              <button type="button" className="topbar-menu-button" aria-label="Fechar menu" onClick={() => setMenuOpen(false)}>
+                <span aria-hidden="true">✕</span>
+              </button>
+            </div>
+
+            {MENU.filter((item) => !item.roles || item.roles.includes(user.role)).map((item) => (
+              <Link key={item.to} to={item.to} className="menu-item">
+                <span className="menu-item-icon" aria-hidden="true">
+                  {item.icon}
+                </span>
+                <span className="menu-item-text">
+                  <span className="menu-item-label">{item.label}</span>
+                  <span className="menu-item-hint">{item.hint}</span>
+                </span>
+              </Link>
+            ))}
+
+            <button type="button" className="button-secondary menu-signout" onClick={() => void signOut()}>
+              Sair
+            </button>
+          </nav>
+        </div>
+      )}
+    </>
   )
 }
 
