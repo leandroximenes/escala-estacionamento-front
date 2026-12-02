@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.3.0...v1.4.0) (2026-12-02)
+
+### Features
+
+* **admin:** Add user edit functionality with confirmation dialog and toast notifications ([bf84e91](https://github.com/leandroximenes/escala-estacionamento-front/commit/bf84e91ec6cfdc7fbc8fe5f6940779759bb54d4f))
+* **android:** Add Android-specific command to package.json for easier mobile testing setup ([eea2315](https://github.com/leandroximenes/escala-estacionamento-front/commit/eea2315577352bb399a30da24e29fd825f1ebf36))
+
 ## [1.3.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.2.1...v1.3.0) (2026-12-02)
 
 ### Features
