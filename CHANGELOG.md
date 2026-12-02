@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.2.1...v1.3.0) (2026-12-02)
+
+### Features
+
+* **auth:** Implement Google login callback handling and enhance login flow with new LoginCallbackPage component ([55c998d](https://github.com/leandroximenes/escala-estacionamento-front/commit/55c998d7eb0168b61d18e84f8df33e2cd5e4c4f8))
+
 ## [1.2.1](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.2.0...v1.2.1) (2026-12-02)
 
 ## [1.2.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.1.0...v1.2.0) (2026-12-02)
