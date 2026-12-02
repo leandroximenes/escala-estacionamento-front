@@ -14,8 +14,12 @@ Leia também o `../CLAUDE.md` (visão geral e convenções comuns).
 - Lint: **oxlint** (`.oxlintrc.json`).
 - Telas atuais:
   - `/`: home, com o logo "alicerce"; deslogada mostra "Entrar com Google",
-    logada mostra foto, nome de exibição e "Sair" (sem regras de escala ainda)
+    logada mostra foto, nome de exibição e o menu por papel ("Meus dados",
+    "Gerenciar equipe" só para admin, "Sair"); sem regras de escala ainda
   - `/cadastro`: cadastro complementar obrigatório (nome de exibição, nascimento, WhatsApp)
+  - `/meus-dados`: o mesmo formulário, para alterar os dados depois do cadastro
+  - `/equipe`: só admin (`AdminGate`); lista de usuários com troca de papel e
+    situação e botão de WhatsApp
   - `/status`: consulta `GET /api/health` e mostra o status da API e do banco
     (sem link na interface: acesso só digitando a URL)
 
@@ -33,7 +37,8 @@ frontend/
     ├── App.tsx           ← rotas (BrowserRouter)
     ├── pages/            ← uma tela por arquivo (Página.tsx + Página.css)
     │   ├── HomePage.*
-    │   ├── ProfilePage.*  ← /cadastro
+    │   ├── ProfilePage.*  ← /cadastro e /meus-dados
+    │   ├── AdminPage.*    ← /equipe
     │   └── StatusPage.*
     ├── assets/logo.svg   ← logo usado nas telas (cópia de public/icons/icon.svg)
     ├── index.css         ← tokens de cor (azul #0b3d91, creme #fdf3e3) e estilos globais
@@ -73,6 +78,17 @@ Abra o workspace `../escala-estacionamento.code-workspace`. Em Run and Debug:
 - **Frontend: só Vite**: só o servidor de dev
 - **Frontend: preview do build (PWA)**: build + preview, para testar a instalação
 - **Full stack: backend + frontend** (definido no workspace): MySQL + API Go + Vite + Chrome
+
+## Foco: app de celular
+
+O app é feito para **celular** (PWA instalado na tela inicial). Layout, tamanhos e
+interações são pensados para ele; o desktop não é alvo de design.
+
+- Desenhe e teste primeiro numa tela de celular (DevTools, modo dispositivo, ~360–430px).
+- Padrões de app nativo: barra no topo, menu ☰, listas em uma coluna, bottom sheet
+  para escolhas, botões grandes. Nada de layouts em grade ou várias colunas.
+- No desktop basta não quebrar: o conteúdo fica numa coluna estreita e centralizada
+  (`max-width`), sem ocupar a tela de ponta a ponta.
 
 ## Requisitos do PWA (não quebrar)
 
