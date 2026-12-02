@@ -7,24 +7,6 @@
   padding: 1rem 1rem 2rem;
 }
 
-.admin-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  max-width: 32rem;
-}
-
-.admin-header .button-link {
-  padding-left: 0;
-}
-
-.admin-header h1 {
-  margin: 0;
-  color: var(--primary);
-  font-size: 1.5rem;
-}
-
 .admin-loading {
   color: var(--muted);
 }
@@ -50,33 +32,42 @@
 
 .admin-user {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem 1rem;
+  padding: 0.75rem 0.5rem 0.75rem 0.75rem;
   border-radius: 0.75rem;
   background: var(--surface);
   box-shadow: 0 1px 3px rgb(15 23 42 / 0.1);
 }
 
-.admin-user-inactive {
-  opacity: 0.55;
+/* Barrinha antes da foto: verde = ativo, cinza = inativo */
+.admin-status {
+  flex: none;
+  align-self: stretch;
+  width: 5px;
+  border-radius: 3px;
 }
 
-.admin-user-info {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
+.admin-status-active {
+  background: var(--ok);
+}
+
+.admin-status-inactive {
+  background: #94a3b8;
 }
 
 .admin-user-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-width: 0;
 }
 
 .admin-user-name {
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .admin-you {
@@ -84,56 +75,34 @@
   font-weight: 400;
 }
 
-.admin-user-email {
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 0.875rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
-.admin-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-/* Pílulas de toque (>= 44px) */
-.pill {
+/* Botões só com ícone, alvo de toque de 44px */
+.icon-button {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border: 1px solid var(--primary);
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: 999px;
-  background: transparent;
   color: var(--primary);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
 }
 
-.pill-on {
-  background: var(--primary);
-  color: #fff;
+.icon-button:hover,
+.icon-button:focus-visible {
+  background: var(--bg);
 }
 
-.pill-off {
-  border-color: var(--error);
-  color: var(--error);
+.icon-button svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.pill-static {
-  border-color: #cbd5e1;
-  color: var(--muted);
-  cursor: default;
-}
-
-.pill-whatsapp {
-  margin-left: auto;
-  border-color: var(--ok);
-  background: var(--ok);
-  color: #fff;
+.icon-button-whatsapp {
+  color: var(--ok);
 }

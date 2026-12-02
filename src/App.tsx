@@ -8,6 +8,7 @@ import HomePage from './pages/HomePage'
 import LoginCallbackPage from './pages/LoginCallbackPage'
 import ProfilePage from './pages/ProfilePage'
 import StatusPage from './pages/StatusPage'
+import UserEditPage from './pages/UserEditPage'
 
 // BrowserRouter: URLs limpas (/status). Funciona ao recarregar porque, em
 // produção, o `serve -s` devolve o index.html para qualquer rota.
@@ -27,6 +28,7 @@ function App() {
             <Route path="/meus-dados" element={<ProfilePage mode="edit" />} />
             <Route element={<AdminGate />}>
               <Route path="/equipe" element={<AdminPage />} />
+              <Route path="/equipe/:id" element={<UserEditPage />} />
             </Route>
             <Route path="*" element={<HomePage />} />
           </Route>
