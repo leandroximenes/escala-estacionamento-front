@@ -2,8 +2,10 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import AdminGate from './auth/AdminGate'
 import AuthGate, { PROFILE_PATH } from './auth/AuthGate'
 import { AuthProvider } from './auth/AuthProvider'
+import { CALLBACK_PATH } from './auth/google'
 import AdminPage from './pages/AdminPage'
 import HomePage from './pages/HomePage'
+import LoginCallbackPage from './pages/LoginCallbackPage'
 import ProfilePage from './pages/ProfilePage'
 import StatusPage from './pages/StatusPage'
 
@@ -16,6 +18,8 @@ function App() {
         <Routes>
           {/* Diagnóstico: público, fora da guarda de login/cadastro. */}
           <Route path="/status" element={<StatusPage />} />
+          {/* Volta do login com Google: fora da guarda, que ainda não tem sessão. */}
+          <Route path={CALLBACK_PATH} element={<LoginCallbackPage />} />
 
           <Route element={<AuthGate />}>
             <Route path="/" element={<HomePage />} />

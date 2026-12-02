@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { getMe, loginWithGoogle, logout, onUnauthorized, sessionToken, type User } from '../api/client'
 import { AuthContext, type AuthState } from './AuthContext'
-import { disableGoogleAutoSelect } from './google'
 
 // Com token guardado, começa em 'loading' até o GET /api/me responder.
 function initialState(): AuthState {
@@ -48,7 +47,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // O token local já foi apagado; a sessão no backend expira sozinha.
     }
-    disableGoogleAutoSelect()
     setState({ status: 'anonymous' })
   }, [])
 
