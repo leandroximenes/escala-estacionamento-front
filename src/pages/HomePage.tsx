@@ -51,19 +51,17 @@ function HomePage() {
         </header>
       )}
 
-      <main className={`home${user ? ' home-logged' : ''}`}>
-        <img
-          className="home-logo"
-          src={logo}
-          alt="Alicerce Estacionamento"
-          width={240}
-          height={240}
-        />
-        <h1>Escala Estacionamento</h1>
-        <p className="home-subtitle">A escala do estacionamento na palma da mão.</p>
-
-        {state.status === 'anonymous' && <GoogleSignInButton />}
-      </main>
+      {user ? (
+        // Home logada: por enquanto só a barra do topo; o conteúdo vem com a escala.
+        <main className="home home-logged" />
+      ) : (
+        <main className="home">
+          <img className="home-logo" src={logo} alt="Alicerce Estacionamento" width={240} height={240} />
+          <h1>Escala Estacionamento</h1>
+          <p className="home-subtitle">A escala do estacionamento na palma da mão.</p>
+          <GoogleSignInButton />
+        </main>
+      )}
 
       {user && menuOpen && (
         <div className="menu-overlay" onClick={() => setMenuOpen(false)}>

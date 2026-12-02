@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
+import SplashScreen from '../components/SplashScreen'
 import { useAuth } from './AuthContext'
 
 export const PROFILE_PATH = '/cadastro'
@@ -12,11 +13,7 @@ function AuthGate() {
   const onProfilePage = pathname === PROFILE_PATH
 
   if (state.status === 'loading') {
-    return (
-      <main className="app-loading" aria-busy="true">
-        <p>Carregando…</p>
-      </main>
-    )
+    return <SplashScreen />
   }
 
   const needsProfile = state.status === 'authenticated' && !state.user.profileComplete

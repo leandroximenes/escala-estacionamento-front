@@ -63,11 +63,3 @@ body {
   opacity: 0.6;
   cursor: default;
 }
-
-.app-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100dvh;
-  color: var(--muted);
-}
