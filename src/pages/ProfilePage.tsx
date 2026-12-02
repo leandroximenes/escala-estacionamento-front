@@ -31,7 +31,13 @@ function maskWhatsApp(value: string): string {
   return rest.length <= 5 ? `(${ddd}) ${rest}` : `(${ddd}) ${rest.slice(0, 5)}-${rest.slice(5)}`
 }
 
-function ProfilePage() {
+type Props = {
+  /** onboarding: cadastro obrigatório (/cadastro). edit: "Meus dados" (/meus-dados). */
+  mode: 'onboarding' | 'edit'
+}
+
+function ProfilePage({ mode }: Props) {
+  const editing = mode === 'edit'
   const { state, setUser, signOut } = useAuth()
   const navigate = useNavigate()
   const user = state.status === 'authenticated' ? state.user : null
@@ -78,8 +84,10 @@ function ProfilePage() {
     <main className="profile">
       <header className="profile-header">
         <Avatar user={user} size={72} />
-        <h1>Complete seu cadastro</h1>
-        <p className="profile-hint">Só falta isso para começar a usar o app.</p>
+        <h1>{editing ? 'Meus dados' : 'Complete seu cadastro'}</h1>
+        <p className="profile-hint">
+          {editing ? 'Altere como você aparece no app e seu contato.' : 'Só falta isso para começar a usar o app.'}
+        </p>
       </header>
 
       <form className="profile-form" onSubmit={submit} noValidate>
@@ -143,9 +151,15 @@ function ProfilePage() {
         <button type="submit" className="button-primary" disabled={saving}>
           {saving ? 'Salvando…' : 'Salvar'}
         </button>
-        <button type="button" className="button-link" onClick={() => void signOut()}>
-          Sair
-        </button>
+        {editing ? (
+          <button type="button" className="button-link" onClick={() => navigate('/')}>
+            Voltar
+          </button>
+        ) : (
+          <button type="button" className="button-link" onClick={() => void signOut()}>
+            Sair
+          </button>
+        )}
       </form>
     </main>
   )
