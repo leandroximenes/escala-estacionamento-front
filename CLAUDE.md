@@ -39,11 +39,12 @@ frontend/
     │   ├── HomePage.*
     │   ├── ProfilePage.*  ← /cadastro e /meus-dados
     │   ├── AdminPage.*    ← /equipe
+    │   ├── LoginCallbackPage.tsx ← /login/callback (volta do Google)
     │   └── StatusPage.*
     ├── assets/logo.svg   ← logo usado nas telas (cópia de public/icons/icon.svg)
     ├── index.css         ← tokens de cor (azul #0b3d91, creme #fdf3e3) e estilos globais
     ├── vite-env.d.ts     ← tipos de import.meta.env (VITE_API_URL, VITE_GOOGLE_CLIENT_ID)
-    ├── auth/             ← login: Google Identity Services, AuthProvider, guarda de rotas
+    ├── auth/             ← login com Google (redirecionamento), AuthProvider, guarda de rotas
     ├── components/       ← componentes reutilizáveis (Avatar)
     └── api/client.ts     ← chamadas à API (espelha ../backend/openapi.yaml) e token de sessão
 ```
@@ -120,9 +121,21 @@ interações são pensados para ele; o desktop não é alvo de design.
   - **dev:** em `.env.local` (ignorado pelo git; modelo em `.env.example`);
   - **produção:** Config Var do app frontend no Heroku (mudou, precisa de novo deploy).
 - Sem ele, o botão aparece desabilitado. O backend usa o mesmo valor em `GOOGLE_CLIENT_ID`.
-- No Console do Google, as origens JavaScript autorizadas precisam incluir
-  `http://localhost`, `http://localhost:5173` e a URL do front no Heroku.
-  Use `localhost` (não `127.0.0.1`) no navegador.
+- O login é por **redirecionamento** (OpenID Connect, não popup): a aba vai ao Google e
+  volta em `/login/callback` (`LoginCallbackPage`). Detalhes na spec `user-auth`.
+- No Console do Google (Client ID Web → "URIs de redirecionamento autorizados"), cada
+  endereço de onde se abre o app precisa de `<origem>/login/callback`:
+  `http://localhost:5173`, `http://localhost:4173` (preview), a URL do front no Heroku e
+  o túnel de teste. Sem isso o Google responde `redirect_uri_mismatch`.
+
+### Testar no celular antes do deploy
+
+O Google não aceita IP da rede local (`192.168.x.x`) na volta do login. Use:
+- **Túnel HTTPS** (iPhone e Android): `ngrok http 5173` (ou `5173` → `4173` para testar
+  a instalação do PWA com `npm run build && npm run preview`). Cadastre
+  `https://<túnel>/login/callback` no Console. Os hosts de túnel já estão liberados no
+  `vite.config.ts`, e o `/api` vai pelo proxy para o backend local.
+- **Android por USB:** `adb reverse tcp:5173 tcp:5173` e abra `http://localhost:5173` no celular.
 
 ## Deploy: Heroku
 
