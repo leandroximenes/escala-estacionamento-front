@@ -26,17 +26,17 @@ Os nomes da primeira coluna são os que usamos na conversa para falar de cada te
 | Nome | Rota | Arquivo | Quem vê | O que tem |
 |---|---|---|---|---|
 | **Home** | `/` | `HomePage` | todos | Deslogada: logo e "Entrar com Google". Logada: foto, nome e menu ☰ por papel |
-| **Cadastro** | `/cadastro` | `ProfilePage` | logado sem cadastro | Nome de exibição, nascimento e WhatsApp (obrigatório) |
-| **Meus dados** | `/meus-dados` | `ProfilePage` | logado | O mesmo formulário do cadastro, para alterar depois |
+| **Cadastro** | `/cadastro` | `ProfilePage` | logado sem cadastro | Primeiro só o WhatsApp; com o número completo, busca o pré-cadastro e mostra nome, nascimento e sexo (preenchidos ou em branco) |
+| **Meus dados** | `/meus-dados` | `ProfilePage` | logado | Nome, nascimento, sexo e WhatsApp, para alterar depois |
 | **Minha disponibilidade** | `/disponibilidade` | `AvailabilityListPage` | logado | Todos os formulários, com selo "Em breve", "Pendente", "Respondido" ou "Encerrado" |
 | **Responder formulário** | `/disponibilidade/:monthId` | `AvailabilityFormPage` | logado | "Pode servir em todos?" (Sim/Não), domingos agrupados com "Não posso", eventos "Especial", perguntas extras; fora da votação, só visualização |
-| **Equipe** | `/equipe` | `AdminPage` | admin | Lista de usuários: foto, nome, editar e WhatsApp |
-| **Editar usuário** | `/equipe/:id` | `UserEditPage` | admin | Papel e acesso ao app, gravação imediata |
+| **Equipe** | `/equipe` | `AdminPage` | admin | Lista de usuários: foto, nome ("ainda não entrou" nos pré-cadastrados), editar e WhatsApp |
+| **Editar usuário** | `/equipe/:id` | `UserEditPage` | admin | Papel, acesso ao app e "Pode coordenar", gravação imediata |
 | **Lista de formulários** | `/meses` | `MonthsPage` | admin | Título "Formulários", botão "+ Novo formulário" e um item por mês |
 | **Formulário do mês** (criar/editar) | `/meses/novo`, `/meses/:id/editar` | `MonthFormPage` | admin | Mês/ano, início e término da votação, perguntas extras |
 | **Detalhe do formulário** | `/meses/:id` | `MonthPage` | admin | Um cartão: parte Detalhes (votação, perguntas, "Editar formulário"), linha divisória, parte Eventos ("+ Adicionar evento") |
 | **Formulário de evento** (criar/editar) | `/meses/:id/eventos/novo`, `/meses/:id/eventos/:eventId` | `EventFormPage` | admin | Nome, dia, chegada e saída |
-| **Pendências** | `/pendencias` | `PendingPage` | admin | Um bloco por formulário em votação: "Votação até DD/MM · faltam N" e quem não respondeu, com WhatsApp e mensagem de cobrança pronta |
+| **Pendências** | `/pendencias` | `PendingPage` | admin | Um bloco por formulário em votação: "Votação até DD/MM · faltam N" e quem não respondeu, com WhatsApp e mensagem de cobrança pronta; depois, "Cadastro não finalizado" |
 | **Volta do login** | `/login/callback` | `LoginCallbackPage` | — | Recebe a volta do Google; sem interface própria |
 | **Status** | `/status` | `StatusPage` | qualquer um | Status da API e do banco (sem link: só digitando a URL) |
 
