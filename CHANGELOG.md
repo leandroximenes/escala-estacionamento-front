@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.6.1...v1.7.0) (2026-12-03)
+
+### Features
+
+* **claude:** Add 'Pendências' section to CLAUDE.md, detailing the route and functionality for managing pending forms in voting. ([fc11d69](https://github.com/leandroximenes/escala-estacionamento-front/commit/fc11d696a952d6a179b0bf6b2e4060d69d7afa14))
+* **pending:** Implement PendingPage to display users who haven't responded to voting forms, including WhatsApp reminders and styling for better user experience. ([3227bf2](https://github.com/leandroximenes/escala-estacionamento-front/commit/3227bf2d63633f2b98b62dbf85f05e25d5741952))
+
 ## [1.6.1](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.6.0...v1.6.1) (2026-12-03)
 
 ## [1.6.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.5.0...v1.6.0) (2026-12-03)
