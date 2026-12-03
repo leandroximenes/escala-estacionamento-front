@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { ApiError, updateProfile, type FieldErrors, type ProfileField } from '../api/client'
+import { ApiError, updateProfile, type ProfileField, type ProfileFieldErrors } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import Avatar from '../components/Avatar'
 import DatePicker from '../components/DatePicker'
@@ -46,7 +46,7 @@ function ProfilePage({ mode }: Props) {
   const [screenName, setScreenName] = useState(user?.screenName ?? user?.name ?? '')
   const [birthDate, setBirthDate] = useState(user?.birthDate ?? '')
   const [whatsapp, setWhatsapp] = useState(user?.whatsapp ? maskWhatsApp(user.whatsapp.slice(3)) : '')
-  const [errors, setErrors] = useState<FieldErrors>({})
+  const [errors, setErrors] = useState<ProfileFieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -63,7 +63,7 @@ function ProfilePage({ mode }: Props) {
       navigate('/', { replace: true })
     } catch (err) {
       if (err instanceof ApiError && err.fields) {
-        setErrors(err.fields)
+        setErrors(err.fields as ProfileFieldErrors)
       } else if (!(err instanceof ApiError && err.status === 401)) {
         setFormError('Não foi possível salvar agora. Tente de novo.')
       }

@@ -12,16 +12,33 @@ Leia também o `../CLAUDE.md` (visão geral e convenções comuns).
   funciona porque o servidor de produção (`serve -s`) devolve o `index.html` para
   qualquer rota, e o Vite faz o mesmo em dev.
 - Lint: **oxlint** (`.oxlintrc.json`).
-- Telas atuais:
-  - `/`: home, com o logo "alicerce"; deslogada mostra "Entrar com Google",
-    logada mostra foto, nome de exibição e o menu por papel ("Meus dados",
-    "Gerenciar equipe" só para admin, "Sair"); sem regras de escala ainda
-  - `/cadastro`: cadastro complementar obrigatório (nome de exibição, nascimento, WhatsApp)
-  - `/meus-dados`: o mesmo formulário, para alterar os dados depois do cadastro
-  - `/equipe`: só admin (`AdminGate`); lista de usuários (foto, nome, editar, WhatsApp)
-  - `/equipe/:id`: só admin; papel (select) e acesso ao app (interruptor), gravação imediata
-  - `/status`: consulta `GET /api/health` e mostra o status da API e do banco
-    (sem link na interface: acesso só digitando a URL)
+- Telas: ver a seção "Telas" abaixo.
+
+## Telas
+
+Os nomes da primeira coluna são os que usamos na conversa para falar de cada tela.
+
+> **Mantenha esta tabela atualizada.** Toda change que cria, renomeia, move ou remove uma
+> tela (rota, arquivo ou nome) atualiza esta tabela na mesma change. Ao arquivar, confira
+> se ela bate com o `App.tsx`. O comportamento detalhado de cada tela fica nas specs
+> (`../openspec/specs/`); aqui ficam só o nome, a rota, o arquivo e o que a tela tem.
+
+| Nome | Rota | Arquivo | Quem vê | O que tem |
+|---|---|---|---|---|
+| **Home** | `/` | `HomePage` | todos | Deslogada: logo e "Entrar com Google". Logada: foto, nome e menu ☰ por papel |
+| **Cadastro** | `/cadastro` | `ProfilePage` | logado sem cadastro | Nome de exibição, nascimento e WhatsApp (obrigatório) |
+| **Meus dados** | `/meus-dados` | `ProfilePage` | logado | O mesmo formulário do cadastro, para alterar depois |
+| **Equipe** | `/equipe` | `AdminPage` | admin | Lista de usuários: foto, nome, editar e WhatsApp |
+| **Editar usuário** | `/equipe/:id` | `UserEditPage` | admin | Papel e acesso ao app, gravação imediata |
+| **Lista de formulários** | `/meses` | `MonthsPage` | admin | Título "Formulários", botão "+ Novo formulário" e um item por mês |
+| **Formulário do mês** (criar/editar) | `/meses/novo`, `/meses/:id/editar` | `MonthFormPage` | admin | Mês/ano, início e término da votação, perguntas extras |
+| **Detalhe do formulário** | `/meses/:id` | `MonthPage` | admin | Um cartão: parte Detalhes (votação, perguntas, "Editar formulário"), linha divisória, parte Eventos ("+ Adicionar evento") |
+| **Formulário de evento** (criar/editar) | `/meses/:id/eventos/novo`, `/meses/:id/eventos/:eventId` | `EventFormPage` | admin | Nome, dia, chegada e saída |
+| **Volta do login** | `/login/callback` | `LoginCallbackPage` | — | Recebe a volta do Google; sem interface própria |
+| **Status** | `/status` | `StatusPage` | qualquer um | Status da API e do banco (sem link: só digitando a URL) |
+
+Vocabulário: na interface, **escala** é só o resultado final (quem serve em cada dia e horário).
+O que o admin monta por mês é o **formulário** (eventos, votação e perguntas extras).
 
 ## Estrutura
 
@@ -35,18 +52,13 @@ frontend/
 └── src/
     ├── main.tsx          ← monta o React
     ├── App.tsx           ← rotas (BrowserRouter)
-    ├── pages/            ← uma tela por arquivo (Página.tsx + Página.css)
-    │   ├── HomePage.*
-    │   ├── ProfilePage.*  ← /cadastro e /meus-dados
-    │   ├── AdminPage.*    ← /equipe
-    │   ├── UserEditPage.* ← /equipe/:id
-    │   ├── LoginCallbackPage.tsx ← /login/callback (volta do Google)
-    │   └── StatusPage.*
+    ├── pages/            ← uma tela por arquivo (Página.tsx + Página.css); lista em "Telas"
     ├── assets/logo.svg   ← logo usado nas telas (cópia de public/icons/icon.svg)
     ├── index.css         ← tokens de cor (azul #0b3d91, creme #fdf3e3) e estilos globais
     ├── vite-env.d.ts     ← tipos de import.meta.env (VITE_API_URL, VITE_GOOGLE_CLIENT_ID)
     ├── auth/             ← login com Google (redirecionamento), AuthProvider, guarda de rotas
-    ├── components/       ← componentes reutilizáveis (Avatar, DatePicker, Switch, ConfirmDialog, Toast, PageHeader)
+    ├── components/       ← componentes reutilizáveis (Avatar, DatePicker, Switch, ConfirmDialog, Toast,
+    │                       PageHeader, BottomSheet, MonthPicker, TimePicker)
     └── api/client.ts     ← chamadas à API (espelha ../backend/openapi.yaml) e token de sessão
 ```
 
@@ -90,6 +102,12 @@ interações são pensados para ele; o desktop não é alvo de design.
 - Desenhe e teste primeiro numa tela de celular (DevTools, modo dispositivo, ~360–430px).
 - Padrões de app nativo: barra no topo, menu ☰, listas em uma coluna, bottom sheet
   para escolhas, botões grandes. Nada de layouts em grade ou várias colunas.
+- **Escolha de datas:**
+  - **Datas próximas de hoje** (votação, dia de evento): use o calendário nativo
+    (`<input type="date">`). Ele abre na data atual e mostra o dia da semana, com `min`/`max`
+    para limitar a faixa.
+  - **Datas distantes** (ex.: nascimento): use o `DatePicker` (painel em passos ano → mês → dia).
+    No calendário nativo, chegar a uma data longe exige muitos toques.
 - No desktop basta não quebrar: o conteúdo fica numa coluna estreita e centralizada
   (`max-width`), sem ocupar a tela de ponta a ponta.
 
