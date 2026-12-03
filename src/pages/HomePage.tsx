@@ -8,15 +8,30 @@ import Avatar from '../components/Avatar'
 import './HomePage.css'
 
 // Itens do menu (☰) da home logada. Um item novo é só mais uma linha aqui;
-// `roles` diz quem vê o item (ausente = todos).
+// `roles` diz quem vê o item (ausente = todos). Os itens restritos aparecem
+// depois dos de todos, separados por uma linha.
 type MenuItem = { label: string; hint: string; to: string; icon: string; roles?: Role[] }
 
 const MENU: MenuItem[] = [
-  { label: 'Minha disponibilidade', hint: 'Responder os formulários do mês', to: '/disponibilidade', icon: '🗓️' },
   { label: 'Meus dados', hint: 'Nome, nascimento e WhatsApp', to: '/meus-dados', icon: '👤' },
+  { label: 'Minha disponibilidade', hint: 'Responder os formulários do mês', to: '/disponibilidade', icon: '🗓️' },
   { label: 'Gerenciar equipe', hint: 'Papéis, situação e contato', to: '/equipe', icon: '👥', roles: ['admin'] },
   { label: 'Formulários', hint: 'Criar e editar formulários do mês', to: '/meses', icon: '📋', roles: ['admin'] },
 ]
+
+function renderMenuItem(item: MenuItem) {
+  return (
+    <Link key={item.to} to={item.to} className="menu-item">
+      <span className="menu-item-icon" aria-hidden="true">
+        {item.icon}
+      </span>
+      <span className="menu-item-text">
+        <span className="menu-item-label">{item.label}</span>
+        <span className="menu-item-hint">{item.hint}</span>
+      </span>
+    </Link>
+  )
+}
 
 function HomePage() {
   const { state, signOut } = useAuth()
@@ -31,15 +46,12 @@ function HomePage() {
   }, [menuOpen])
 
   const user = state.status === 'authenticated' ? state.user : null
+  const restrictedItems = user ? MENU.filter((item) => item.roles?.includes(user.role)) : []
 
   return (
     <>
       {user && (
         <header className="topbar">
-          <div className="topbar-user">
-            <Avatar user={user} size={40} />
-            <span className="topbar-name">{user.screenName ?? user.name}</span>
-          </div>
           <button
             type="button"
             className="topbar-menu-button"
@@ -50,6 +62,10 @@ function HomePage() {
           >
             <span aria-hidden="true">☰</span>
           </button>
+          <Link to="/meus-dados" className="topbar-user" aria-label="Meus dados">
+            <span className="topbar-name">{user.screenName ?? user.name}</span>
+            <Avatar user={user} size={40} />
+          </Link>
         </header>
       )}
 
@@ -80,17 +96,10 @@ function HomePage() {
               </button>
             </div>
 
-            {MENU.filter((item) => !item.roles || item.roles.includes(user.role)).map((item) => (
-              <Link key={item.to} to={item.to} className="menu-item">
-                <span className="menu-item-icon" aria-hidden="true">
-                  {item.icon}
-                </span>
-                <span className="menu-item-text">
-                  <span className="menu-item-label">{item.label}</span>
-                  <span className="menu-item-hint">{item.hint}</span>
-                </span>
-              </Link>
-            ))}
+            {MENU.filter((item) => !item.roles).map(renderMenuItem)}
+
+            {restrictedItems.length > 0 && <hr className="menu-divider" />}
+            {restrictedItems.map(renderMenuItem)}
 
             <button type="button" className="button-secondary menu-signout" onClick={() => void signOut()}>
               Sair
