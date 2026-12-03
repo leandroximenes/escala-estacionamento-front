@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.4.0...v1.5.0) (2026-12-03)
+
+### Features
+
+* **months:** Implement month and event management features with new forms and pages, including MonthFormPage, EventFormPage, and MonthPage, along with necessary API integrations and UI components for better user experience. ([4a37a4c](https://github.com/leandroximenes/escala-estacionamento-front/commit/4a37a4c49a936bf8dc3754966093d048dd2be21c))
+
 ## [1.4.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.3.0...v1.4.0) (2026-12-02)
 
 ### Features
