@@ -88,7 +88,11 @@ function EventFormPage() {
     setSaving(true)
     setErrors({})
     setFormError(null)
-    const input = { name, arrivesAt: `${day}T${arrive}`, leavesAt: `${leaveDate}T${leave}` }
+    // Clássico enquanto o nome for o de um pré-definido (a mesma condição que
+    // destaca o botão): é o que agrupa as celebrações por domingo na tela de
+    // disponibilidade.
+    const classic = SUGGESTIONS.some((s) => s.name === name.trim())
+    const input = { name, arrivesAt: `${day}T${arrive}`, leavesAt: `${leaveDate}T${leave}`, classic }
     try {
       if (editingId !== null) await updateEvent(monthId, editingId, input)
       else await createEvent(monthId, input)

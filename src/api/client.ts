@@ -46,8 +46,11 @@ export type AnswerType = 'yes_no' | 'text'
 
 export type Question = { id: number; text: string; answerType: AnswerType }
 
-/** Chegada e saída: data e hora locais, sem fuso e sem segundos (YYYY-MM-DDTHH:MM). */
-export type ScheduleEvent = { id: number; name: string; arrivesAt: string; leavesAt: string }
+/**
+ * Chegada e saída: data e hora locais, sem fuso e sem segundos (YYYY-MM-DDTHH:MM).
+ * classic: celebração regular de domingo (vem dos botões pré-definidos).
+ */
+export type ScheduleEvent = { id: number; name: string; arrivesAt: string; leavesAt: string; classic: boolean }
 
 export type MonthSummary = {
   id: number
@@ -82,6 +85,49 @@ export type MonthInput = {
 export type MonthUpdate = Omit<MonthInput, 'year' | 'month'>
 
 export type EventInput = Omit<ScheduleEvent, 'id'>
+
+// --- Disponibilidade (qualquer usuário logado) ---
+
+/** upcoming: votação ainda não começou; open: aceita resposta; closed: encerrada. */
+export type AvailabilityStatus = 'upcoming' | 'open' | 'closed'
+
+export type AvailabilitySummary = {
+  monthId: number
+  year: number
+  month: number
+  votingStartsOn: string // YYYY-MM-DD
+  votingEndsOn: string
+  status: AvailabilityStatus
+  answered: boolean // pelo usuário logado
+}
+
+/** yes_no: "yes" | "no"; text: texto livre. */
+export type AvailabilityAnswer = { questionId: number; value: string }
+
+export type AvailabilityResponse = {
+  availableAll: boolean
+  unavailableEventIds: number[] // eventos em que NÃO pode
+  answers: AvailabilityAnswer[]
+  updatedAt: string
+}
+
+export type AvailabilityForm = {
+  monthId: number
+  year: number
+  month: number
+  votingStartsOn: string
+  votingEndsOn: string
+  status: AvailabilityStatus
+  events: ScheduleEvent[] // pela chegada
+  questions: Question[]
+  response: AvailabilityResponse | null // null = ainda não respondeu
+}
+
+export type AvailabilityInput = {
+  availableAll: boolean
+  unavailableEventIds: number[]
+  answers: AvailabilityAnswer[]
+}
 
 // --- Erros ---
 
@@ -224,6 +270,19 @@ export function createEvent(monthId: number, input: EventInput): Promise<Schedul
 
 export function updateEvent(monthId: number, eventId: number, input: EventInput): Promise<ScheduleEvent> {
   return apiFetch<ScheduleEvent>(`/api/admin/months/${monthId}/events/${eventId}`, { method: 'PUT', body: input })
+}
+
+export function listAvailability(signal?: AbortSignal): Promise<AvailabilitySummary[]> {
+  return apiFetch<AvailabilitySummary[]>('/api/availability', { signal })
+}
+
+export function getAvailability(monthId: number, signal?: AbortSignal): Promise<AvailabilityForm> {
+  return apiFetch<AvailabilityForm>(`/api/availability/${monthId}`, { signal })
+}
+
+/** Grava ou substitui a minha resposta. 409 voting_not_started / voting_closed fora da votação. */
+export function saveAvailability(monthId: number, input: AvailabilityInput): Promise<AvailabilityForm> {
+  return apiFetch<AvailabilityForm>(`/api/availability/${monthId}`, { method: 'PUT', body: input })
 }
 
 /** Encerra a sessão no backend. O token local é apagado mesmo se a chamada falhar. */
