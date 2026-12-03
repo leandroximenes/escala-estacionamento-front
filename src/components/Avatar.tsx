@@ -8,7 +8,7 @@ type AvatarUser = Pick<User, 'name' | 'pictureUrl'> & { screenName?: string | nu
 
 function Avatar({ user, size = 64 }: { user: AvatarUser; size?: number }) {
   const [failed, setFailed] = useState(false)
-  const displayName = user.screenName ?? user.name
+  const displayName = user.screenName ?? user.name ?? ''
   const initial = displayName.trim().charAt(0).toLocaleUpperCase('pt-BR') || '?'
 
   if (user.pictureUrl && !failed) {

@@ -13,3 +13,7 @@ export function whatsappLink(number: string, text?: string): string {
 export const pendingReminder = (name: string, month: number, votingEndsOn: string) =>
   `Oi, ${name}! Falta você responder sua disponibilidade de ${MONTH_NAMES[month - 1]} no app da escala. ` +
   `A votação vai até ${dayMonth(votingEndsOn)}. 🙏`
+
+/** Mensagem para quem ainda não entrou no app ou não finalizou o cadastro. */
+export const signupReminder = (name: string, appUrl: string) =>
+  `Oi, ${name}! Entre no app da escala do estacionamento com sua conta Google e finalize seu cadastro: ${appUrl} 🙏`

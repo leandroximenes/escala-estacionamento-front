@@ -11,15 +11,23 @@ export type Health = {
 
 export type Role = 'volunteer' | 'admin'
 export type Status = 'active' | 'inactive'
+export type Sex = 'male' | 'female'
 
+/**
+ * Pré-cadastrado: alguém da equipe que o admin carregou antes de a pessoa
+ * entrar com o Google (hasLogin false, sem e-mail nem nome do Google).
+ */
 export type User = {
   id: number
-  email: string
-  name: string // nome do Google
+  email: string | null
+  name: string | null // nome do Google
   pictureUrl: string | null
   screenName: string | null // nome de exibição escolhido no cadastro
   birthDate: string | null // YYYY-MM-DD
-  whatsapp: string | null // +55DDNNNNNNNNN
+  whatsapp: string | null // +55DDNNNNNNNNN, único entre os usuários
+  sex: Sex | null
+  canCoordinate: boolean // pode coordenar um time (marcado pelo admin)
+  hasLogin: boolean
   profileComplete: boolean
   role: Role
   status: Status
@@ -35,10 +43,18 @@ export type ProfileInput = {
   screenName: string
   birthDate: string
   whatsapp: string
+  sex: Sex | ''
 }
 
-/** Alteração de papel e/ou situação (PATCH /api/admin/users/{id}). */
-export type AccessInput = { role?: Role; status?: Status }
+/** Dados do pré-cadastro achado pelo WhatsApp, para a pessoa conferir. */
+export type RosterMatch = {
+  screenName: string | null
+  birthDate: string | null
+  sex: Sex | null
+}
+
+/** Alteração de papel, situação e/ou "pode coordenar" (PATCH /api/admin/users/{id}). */
+export type AccessInput = { role?: Role; status?: Status; canCoordinate?: boolean }
 
 // --- Meses da escala (só admin) ---
 
@@ -136,7 +152,16 @@ export type PendingUser = {
   id: number
   name: string // nome de exibição ou, sem ele, o nome do Google
   pictureUrl: string | null
-  whatsapp: string | null // null quando o cadastro não foi completado
+  whatsapp: string | null // +55DDNNNNNNNNN
+}
+
+/** Usuário ativo que ainda não finalizou o cadastro. */
+export type IncompleteProfile = {
+  id: number
+  name: string
+  pictureUrl: string | null
+  whatsapp: string | null // null quando a pessoa entrou e ainda não informou
+  hasLogin: boolean // false: pré-cadastrado que nunca entrou
 }
 
 /** Formulário com votação aberta hoje e quem falta responder (só admin). */
@@ -151,7 +176,7 @@ export type PendingMonth = {
 }
 
 export type ProfileField = keyof ProfileInput
-export type ProfileFieldErrors = Partial<Record<ProfileField, 'required' | 'invalid'>>
+export type ProfileFieldErrors = Partial<Record<ProfileField, 'required' | 'invalid' | 'in_use'>>
 
 /**
  * Erros de validação por campo (nome do JSON → código). Perguntas do mês usam
@@ -251,8 +276,23 @@ export function getMe(signal?: AbortSignal): Promise<User> {
   return apiFetch<User>('/api/me', { signal })
 }
 
+/**
+ * Grava o cadastro. Com o cadastro incompleto e o WhatsApp de um pré-cadastrado,
+ * o backend junta os dois: o usuário devolvido pode ter outro id.
+ * 409 whatsapp_in_use: o número é de outra pessoa.
+ */
 export function updateProfile(input: ProfileInput): Promise<User> {
   return apiFetch<User>('/api/me', { method: 'PUT', body: input })
+}
+
+/** Pré-cadastro com esse WhatsApp, ou null quando não há (404). Só com cadastro incompleto. */
+export async function findRosterMatch(whatsapp: string, signal?: AbortSignal): Promise<RosterMatch | null> {
+  try {
+    return await apiFetch<RosterMatch>(`/api/me/roster-match?whatsapp=${encodeURIComponent(whatsapp)}`, { signal })
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null
+    throw err
+  }
 }
 
 // --- Administração (só admin; o backend responde 403 para os demais) ---
@@ -304,10 +344,14 @@ export function saveAvailability(monthId: number, input: AvailabilityInput): Pro
   return apiFetch<AvailabilityForm>(`/api/availability/${monthId}`, { method: 'PUT', body: input })
 }
 
-/** Formulários com votação aberta hoje e quem ainda não respondeu. Só admin. */
-export async function getPending(signal?: AbortSignal): Promise<PendingMonth[]> {
-  const { months } = await apiFetch<{ months: PendingMonth[] }>('/api/admin/pending', { signal })
-  return months
+export type PendingList = {
+  months: PendingMonth[]
+  incompleteProfiles: IncompleteProfile[] // ordem alfabética
+}
+
+/** Formulários com votação aberta hoje, quem não respondeu e quem não finalizou o cadastro. Só admin. */
+export function getPending(signal?: AbortSignal): Promise<PendingList> {
+  return apiFetch<PendingList>('/api/admin/pending', { signal })
 }
 
 /** Encerra a sessão no backend. O token local é apagado mesmo se a chamada falhar. */
