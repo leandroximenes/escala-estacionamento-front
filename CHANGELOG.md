@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.7.0...v1.8.0) (2026-12-03)
+
+### Features
+
+* **api:** Enhance user model with new fields for sex and incomplete profiles, update profile handling, and improve admin user management features. ([b84ff29](https://github.com/leandroximenes/escala-estacionamento-front/commit/b84ff29cedac3c2d14589b201d3251d097de6697))
+* **claude:** Update CLAUDE.md to refine user profile and team management sections, enhancing clarity on registration and editing processes. ([3329e0f](https://github.com/leandroximenes/escala-estacionamento-front/commit/3329e0f8eb14b0c372e9c0ac76f214ee8d539590))
+* **styles:** Add new CSS classes for admin user notes and profile searching, enhancing visual consistency across admin and profile pages. ([6990511](https://github.com/leandroximenes/escala-estacionamento-front/commit/6990511740f84c064ae8608598822b64566a3315))
+
 ## [1.7.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.6.1...v1.7.0) (2026-12-03)
 
 ### Features
