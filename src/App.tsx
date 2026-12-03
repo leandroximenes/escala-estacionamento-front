@@ -4,6 +4,8 @@ import AuthGate, { PROFILE_PATH } from './auth/AuthGate'
 import { AuthProvider } from './auth/AuthProvider'
 import { CALLBACK_PATH } from './auth/google'
 import AdminPage from './pages/AdminPage'
+import AvailabilityFormPage from './pages/AvailabilityFormPage'
+import AvailabilityListPage from './pages/AvailabilityListPage'
 import EventFormPage from './pages/EventFormPage'
 import HomePage from './pages/HomePage'
 import LoginCallbackPage from './pages/LoginCallbackPage'
@@ -30,6 +32,8 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path={PROFILE_PATH} element={<ProfilePage mode="onboarding" />} />
             <Route path="/meus-dados" element={<ProfilePage mode="edit" />} />
+            <Route path="/disponibilidade" element={<AvailabilityListPage />} />
+            <Route path="/disponibilidade/:monthId" element={<AvailabilityFormPage />} />
             <Route element={<AdminGate />}>
               <Route path="/equipe" element={<AdminPage />} />
               <Route path="/equipe/:id" element={<UserEditPage />} />

@@ -54,6 +54,12 @@ export function shortDate(iso: string): string {
   return `${d}/${m}/${y}`
 }
 
+/** "2026-11-24" → "24/11" */
+export const dayMonth = (iso: string) => shortDate(iso).slice(0, 5)
+
+/** "2026-12-06" → "Domingo, 06/12" */
+export const weekdayDayMonth = (iso: string) => `${capitalize(WEEKDAYS[weekday(iso)])}, ${dayMonth(iso)}`
+
 /** "2026-12-06" → "domingo, 6" */
 export const dayLabel = (iso: string) => `${WEEKDAYS[weekday(iso)]}, ${Number(iso.slice(8, 10))}`
 
