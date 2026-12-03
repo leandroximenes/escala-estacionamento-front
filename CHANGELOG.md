@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.5.0...v1.6.0) (2026-12-03)
+
+### Features
+
+* **availability:** Add CSS styles for availability page, including badges, form layout, and interactive elements for better user experience. ([e911e03](https://github.com/leandroximenes/escala-estacionamento-front/commit/e911e0385ee48959d0d24d3e07f706410e01b000))
+* **availability:** Introduce availability management features with new pages and API integrations, including AvailabilityListPage and AvailabilityFormPage, enhancing user interaction and response handling. ([157a4cf](https://github.com/leandroximenes/escala-estacionamento-front/commit/157a4cf20486aaf508c60595201c462d05be3e50))
+* **claude:** Add new availability and response form sections to CLAUDE.md, detailing routes and functionalities for logged-in users. ([4951eac](https://github.com/leandroximenes/escala-estacionamento-front/commit/4951eac5f3a6fe2d455e67d912b2101c5d95faa5))
+
 ## [1.5.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.4.0...v1.5.0) (2026-12-03)
 
 ### Features
