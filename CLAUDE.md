@@ -36,6 +36,7 @@ Os nomes da primeira coluna são os que usamos na conversa para falar de cada te
 | **Formulário do mês** (criar/editar) | `/meses/novo`, `/meses/:id/editar` | `MonthFormPage` | admin | Mês/ano, início e término da votação, perguntas extras |
 | **Detalhe do formulário** | `/meses/:id` | `MonthPage` | admin | Um cartão: parte Detalhes (votação, perguntas, "Editar formulário"), linha divisória, parte Eventos ("+ Adicionar evento") |
 | **Formulário de evento** (criar/editar) | `/meses/:id/eventos/novo`, `/meses/:id/eventos/:eventId` | `EventFormPage` | admin | Nome, dia, chegada e saída |
+| **Pendências** | `/pendencias` | `PendingPage` | admin | Um bloco por formulário em votação: "Votação até DD/MM · faltam N" e quem não respondeu, com WhatsApp e mensagem de cobrança pronta |
 | **Volta do login** | `/login/callback` | `LoginCallbackPage` | — | Recebe a volta do Google; sem interface própria |
 | **Status** | `/status` | `StatusPage` | qualquer um | Status da API e do banco (sem link: só digitando a URL) |
 

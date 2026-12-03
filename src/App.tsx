@@ -12,6 +12,7 @@ import LoginCallbackPage from './pages/LoginCallbackPage'
 import MonthFormPage from './pages/MonthFormPage'
 import MonthPage from './pages/MonthPage'
 import MonthsPage from './pages/MonthsPage'
+import PendingPage from './pages/PendingPage'
 import ProfilePage from './pages/ProfilePage'
 import StatusPage from './pages/StatusPage'
 import UserEditPage from './pages/UserEditPage'
@@ -43,6 +44,7 @@ function App() {
               <Route path="/meses/:id/editar" element={<MonthFormPage />} />
               <Route path="/meses/:id/eventos/novo" element={<EventFormPage />} />
               <Route path="/meses/:id/eventos/:eventId" element={<EventFormPage />} />
+              <Route path="/pendencias" element={<PendingPage />} />
             </Route>
             <Route path="*" element={<HomePage />} />
           </Route>

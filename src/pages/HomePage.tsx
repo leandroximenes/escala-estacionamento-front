@@ -17,6 +17,7 @@ const MENU: MenuItem[] = [
   { label: 'Minha disponibilidade', hint: 'Responder os formulários do mês', to: '/disponibilidade', icon: '🗓️' },
   { label: 'Gerenciar equipe', hint: 'Papéis, situação e contato', to: '/equipe', icon: '👥', roles: ['admin'] },
   { label: 'Formulários', hint: 'Criar e editar formulários do mês', to: '/meses', icon: '📋', roles: ['admin'] },
+  { label: 'Pendências', hint: 'Quem ainda não respondeu', to: '/pendencias', icon: '⏳', roles: ['admin'] },
 ]
 
 function renderMenuItem(item: MenuItem) {

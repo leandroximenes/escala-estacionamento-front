@@ -3,7 +3,10 @@ import type { User } from '../api/client'
 import './Avatar.css'
 
 /** Foto do Google ou, sem foto (ou se ela não carregar), a inicial do nome de exibição. */
-function Avatar({ user, size = 64 }: { user: User; size?: number }) {
+/** O que o avatar usa de um usuário (serve para User e para PendingUser). */
+type AvatarUser = Pick<User, 'name' | 'pictureUrl'> & { screenName?: string | null }
+
+function Avatar({ user, size = 64 }: { user: AvatarUser; size?: number }) {
   const [failed, setFailed] = useState(false)
   const displayName = user.screenName ?? user.name
   const initial = displayName.trim().charAt(0).toLocaleUpperCase('pt-BR') || '?'
