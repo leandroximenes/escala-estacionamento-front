@@ -14,6 +14,7 @@ type MenuItem = { label: string; hint: string; to: string; icon: string; roles?:
 const MENU: MenuItem[] = [
   { label: 'Meus dados', hint: 'Nome, nascimento e WhatsApp', to: '/meus-dados', icon: '👤' },
   { label: 'Gerenciar equipe', hint: 'Papéis, situação e contato', to: '/equipe', icon: '👥', roles: ['admin'] },
+  { label: 'Formulários', hint: 'Criar e editar formulários do mês', to: '/meses', icon: '📋', roles: ['admin'] },
 ]
 
 function HomePage() {

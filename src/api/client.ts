@@ -40,8 +40,59 @@ export type ProfileInput = {
 /** Alteração de papel e/ou situação (PATCH /api/admin/users/{id}). */
 export type AccessInput = { role?: Role; status?: Status }
 
+// --- Meses da escala (só admin) ---
+
+export type AnswerType = 'yes_no' | 'text'
+
+export type Question = { id: number; text: string; answerType: AnswerType }
+
+/** Chegada e saída: data e hora locais, sem fuso e sem segundos (YYYY-MM-DDTHH:MM). */
+export type ScheduleEvent = { id: number; name: string; arrivesAt: string; leavesAt: string }
+
+export type MonthSummary = {
+  id: number
+  year: number
+  month: number // 1–12
+  votingStartsOn: string // YYYY-MM-DD
+  votingEndsOn: string
+  eventCount: number
+}
+
+export type Month = {
+  id: number
+  year: number
+  month: number
+  votingStartsOn: string
+  votingEndsOn: string
+  questions: Question[] // ordem de criação
+  events: ScheduleEvent[] // pela chegada
+}
+
+/** Pergunta no formulário do mês: sem id = nova; com id = atualizar. */
+export type QuestionInput = { id?: number; text: string; answerType: AnswerType }
+
+export type MonthInput = {
+  year: number
+  month: number
+  votingStartsOn: string
+  votingEndsOn: string
+  questions: QuestionInput[]
+}
+
+export type MonthUpdate = Omit<MonthInput, 'year' | 'month'>
+
+export type EventInput = Omit<ScheduleEvent, 'id'>
+
+// --- Erros ---
+
 export type ProfileField = keyof ProfileInput
-export type FieldErrors = Partial<Record<ProfileField, 'required' | 'invalid'>>
+export type ProfileFieldErrors = Partial<Record<ProfileField, 'required' | 'invalid'>>
+
+/**
+ * Erros de validação por campo (nome do JSON → código). Perguntas do mês usam
+ * a chave "questions.<posição>.<campo>".
+ */
+export type FieldErrors = Partial<Record<string, string>>
 
 type ErrorBody = { error: string; fields?: FieldErrors }
 
@@ -147,6 +198,32 @@ export function listUsers(signal?: AbortSignal): Promise<User[]> {
 
 export function updateUserAccess(id: number, input: AccessInput): Promise<User> {
   return apiFetch<User>(`/api/admin/users/${id}`, { method: 'PATCH', body: input })
+}
+
+export function listMonths(signal?: AbortSignal): Promise<MonthSummary[]> {
+  return apiFetch<MonthSummary[]>('/api/admin/months', { signal })
+}
+
+export function getMonth(id: number, signal?: AbortSignal): Promise<Month> {
+  return apiFetch<Month>(`/api/admin/months/${id}`, { signal })
+}
+
+/** Cria o mês com as perguntas (tudo ou nada). 409 month_exists se já existir. */
+export function createMonth(input: MonthInput): Promise<Month> {
+  return apiFetch<Month>('/api/admin/months', { method: 'POST', body: input })
+}
+
+/** Altera votação e perguntas; pergunta não enviada fica como está. */
+export function updateMonth(id: number, input: MonthUpdate): Promise<Month> {
+  return apiFetch<Month>(`/api/admin/months/${id}`, { method: 'PUT', body: input })
+}
+
+export function createEvent(monthId: number, input: EventInput): Promise<ScheduleEvent> {
+  return apiFetch<ScheduleEvent>(`/api/admin/months/${monthId}/events`, { method: 'POST', body: input })
+}
+
+export function updateEvent(monthId: number, eventId: number, input: EventInput): Promise<ScheduleEvent> {
+  return apiFetch<ScheduleEvent>(`/api/admin/months/${monthId}/events/${eventId}`, { method: 'PUT', body: input })
 }
 
 /** Encerra a sessão no backend. O token local é apagado mesmo se a chamada falhar. */

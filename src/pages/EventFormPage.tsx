@@ -1,0 +1,243 @@
+import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useNavigate, useParams } from 'react-router'
+import { ApiError, createEvent, getMonth, updateEvent, type FieldErrors, type Month } from '../api/client'
+import PageHeader from '../components/PageHeader'
+import TimePicker from '../components/TimePicker'
+import { addDays, daysInMonth, monthTitle, shortDate, splitDateTime, toISODate } from '../components/scheduleFormat'
+import './MonthsPage.css'
+
+/**
+ * Eventos que se repetem todo mês: um toque preenche o nome e os horários
+ * padrão. Tudo continua editável depois.
+ */
+const SUGGESTIONS = [
+  { name: '1ª Celebração de Domingo', arrive: '07:30', leave: '10:45' },
+  { name: '2ª Celebração de Domingo', arrive: '10:30', leave: '13:30' },
+]
+
+const MESSAGES: Record<string, Record<string, string>> = {
+  name: { required: 'Informe o nome do evento.', invalid: 'Use no máximo 255 caracteres.' },
+  day: { required: 'Escolha o dia.', invalid: 'Dia inválido.', out_of_month: 'O dia precisa ser deste mês.' },
+  arrive: { required: 'Escolha o horário de chegada.', invalid: 'Horário inválido.' },
+  leave: {
+    required: 'Escolha o horário de saída.',
+    invalid: 'Horário inválido.',
+    before_arrival: 'A saída precisa ser depois da chegada.',
+  },
+}
+
+/**
+ * /meses/:id/eventos/novo e /meses/:id/eventos/:eventId: nome, dia, chegada e
+ * saída. Saída antes da chegada = dia seguinte (ex.: Ano Novo, 22:00 → 01:00).
+ */
+function EventFormPage() {
+  const { id, eventId } = useParams()
+  const monthId = Number(id)
+  const editingId = eventId ? Number(eventId) : null
+  const navigate = useNavigate()
+  const formId = useId()
+
+  const [month, setMonth] = useState<Month | null>(null)
+  const [notFound, setNotFound] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  const [name, setName] = useState('')
+  const [day, setDay] = useState('') // YYYY-MM-DD
+  const [arrive, setArrive] = useState('') // HH:MM
+  const [leave, setLeave] = useState('') // HH:MM
+  const [errors, setErrors] = useState<FieldErrors>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    const ctrl = new AbortController()
+    getMonth(monthId, ctrl.signal)
+      .then((m) => {
+        setMonth(m)
+        if (editingId === null) return
+        const ev = m.events.find((e) => e.id === editingId)
+        if (!ev) return setNotFound(true)
+        // A edição separa de novo dia e horários.
+        const a = splitDateTime(ev.arrivesAt)
+        setName(ev.name)
+        setDay(a.date)
+        setArrive(a.time)
+        setLeave(splitDateTime(ev.leavesAt).time)
+      })
+      .catch((err: unknown) => {
+        if (err instanceof ApiError && (err.status === 404 || err.status === 400)) return setNotFound(true)
+        if (!ctrl.signal.aborted) setLoadError(true)
+        if (err instanceof ApiError && err.status === 403) navigate('/', { replace: true })
+      })
+    return () => ctrl.abort()
+  }, [monthId, editingId, navigate])
+
+  // Saída antes da chegada (comparando "HH:MM" como texto) termina no dia seguinte.
+  const nextDay = !!day && !!arrive && !!leave && leave < arrive
+  const leaveDate = day && nextDay ? addDays(day, 1) : day
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    const local: FieldErrors = {}
+    if (!day) local.day = 'required'
+    if (!arrive) local.arrive = 'required'
+    if (!leave) local.leave = 'required'
+    if (Object.keys(local).length > 0) {
+      setErrors(local)
+      return
+    }
+    setSaving(true)
+    setErrors({})
+    setFormError(null)
+    const input = { name, arrivesAt: `${day}T${arrive}`, leavesAt: `${leaveDate}T${leave}` }
+    try {
+      if (editingId !== null) await updateEvent(monthId, editingId, input)
+      else await createEvent(monthId, input)
+      navigate(`/meses/${monthId}`, { replace: true })
+    } catch (err) {
+      if (err instanceof ApiError && err.fields) {
+        const f = err.fields
+        // A API fala em arrivesAt/leavesAt; a tela separa dia e horários.
+        setErrors({
+          name: f.name,
+          day: f.arrivesAt === 'out_of_month' ? 'out_of_month' : undefined,
+          arrive: f.arrivesAt && f.arrivesAt !== 'out_of_month' ? f.arrivesAt : undefined,
+          leave: f.leavesAt,
+        })
+      } else if (err instanceof ApiError && err.status === 404) {
+        setFormError('Este evento não foi encontrado. Volte para o mês e recarregue.')
+      } else if (!(err instanceof ApiError && err.status === 401)) {
+        setFormError('Não foi possível salvar agora. Tente de novo.')
+      }
+      setSaving(false)
+    }
+  }
+
+  const fieldError = (field: string) => {
+    const code = errors[field]
+    return code ? (
+      <p className="sched-field-error" id={`${formId}-${field}-error`} role="alert">
+        {MESSAGES[field]?.[code] ?? 'Valor inválido.'}
+      </p>
+    ) : null
+  }
+  const describedBy = (field: string) => (errors[field] ? `${formId}-${field}-error` : undefined)
+
+  return (
+    <main className="sched">
+      <PageHeader title={editingId !== null ? 'Editar evento' : 'Novo evento'} backTo={`/meses/${monthId}`} />
+
+      {loadError && (
+        <p className="sched-error" role="alert">
+          Não foi possível carregar. Tente de novo.
+        </p>
+      )}
+      {notFound && <p className="sched-muted">Evento não encontrado.</p>}
+      {!month && !loadError && !notFound && <p className="sched-muted">Carregando…</p>}
+
+      {month && !notFound && (
+        <form className="sched-section" onSubmit={submit} noValidate>
+          <p className="sched-muted">{monthTitle(month.year, month.month)}</p>
+
+          <section className="sched-card">
+            {/* Atalhos: coluna da esquerda ocupa as duas linhas (como célula mesclada). */}
+            <div className="sched-presets" role="group" aria-labelledby={`${formId}-presets`}>
+              <div className="sched-presets-label" id={`${formId}-presets`}>
+                <strong>Pré-definidos</strong>
+                <span>preenche nome e horários</span>
+              </div>
+              {SUGGESTIONS.map((s) => (
+                <button
+                  key={s.name}
+                  type="button"
+                  className="sched-preset"
+                  aria-pressed={name === s.name}
+                  onClick={() => {
+                    setName(s.name)
+                    setArrive(s.arrive)
+                    setLeave(s.leave)
+                  }}
+                >
+                  <span className="sched-preset-name">{s.name}</span>
+                  <span className="sched-preset-time">
+                    {s.arrive} às {s.leave}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="sched-field">
+              <label htmlFor={`${formId}-name`}>Nome</label>
+              <input
+                id={`${formId}-name`}
+                type="text"
+                value={name}
+                maxLength={255}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Ex.: Cantata de Natal"
+                aria-invalid={!!errors.name}
+                aria-describedby={describedBy('name')}
+              />
+              {fieldError('name')}
+            </div>
+
+            {/* Calendário nativo, limitado ao mês do formulário: mostra o dia da semana. */}
+            <label className="sched-field">
+              <span>Dia</span>
+              <input
+                type="date"
+                value={day}
+                onChange={(e) => setDay(e.target.value)}
+                min={toISODate(month.year, month.month, 1)}
+                max={toISODate(month.year, month.month, daysInMonth(month.year, month.month))}
+                aria-invalid={!!errors.day}
+                aria-describedby={describedBy('day')}
+              />
+              {fieldError('day')}
+            </label>
+
+            <div className="sched-field">
+              <span id={`${formId}-arrive`}>Chegada</span>
+              <TimePicker
+                value={arrive}
+                onChange={setArrive}
+                title="Horário de chegada"
+                labelledBy={`${formId}-arrive`}
+                describedBy={describedBy('arrive')}
+                invalid={!!errors.arrive}
+              />
+              {fieldError('arrive')}
+            </div>
+
+            <div className="sched-field">
+              <span id={`${formId}-leave`}>Saída</span>
+              <TimePicker
+                value={leave}
+                onChange={setLeave}
+                title="Horário de saída"
+                labelledBy={`${formId}-leave`}
+                describedBy={describedBy('leave')}
+                invalid={!!errors.leave}
+              />
+              {nextDay && <p className="sched-field-hint">Termina no dia seguinte ({shortDate(leaveDate)}).</p>}
+              {fieldError('leave')}
+            </div>
+          </section>
+
+          {formError && (
+            <p className="sched-error" role="alert">
+              {formError}
+            </p>
+          )}
+
+          <div className="sched-actions">
+            <button type="submit" className="button-primary" disabled={saving}>
+              {saving ? 'Salvando…' : 'Salvar'}
+            </button>
+          </div>
+        </form>
+      )}
+    </main>
+  )
+}
+
+export default EventFormPage

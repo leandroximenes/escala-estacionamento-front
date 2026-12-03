@@ -4,8 +4,12 @@ import AuthGate, { PROFILE_PATH } from './auth/AuthGate'
 import { AuthProvider } from './auth/AuthProvider'
 import { CALLBACK_PATH } from './auth/google'
 import AdminPage from './pages/AdminPage'
+import EventFormPage from './pages/EventFormPage'
 import HomePage from './pages/HomePage'
 import LoginCallbackPage from './pages/LoginCallbackPage'
+import MonthFormPage from './pages/MonthFormPage'
+import MonthPage from './pages/MonthPage'
+import MonthsPage from './pages/MonthsPage'
 import ProfilePage from './pages/ProfilePage'
 import StatusPage from './pages/StatusPage'
 import UserEditPage from './pages/UserEditPage'
@@ -29,6 +33,12 @@ function App() {
             <Route element={<AdminGate />}>
               <Route path="/equipe" element={<AdminPage />} />
               <Route path="/equipe/:id" element={<UserEditPage />} />
+              <Route path="/meses" element={<MonthsPage />} />
+              <Route path="/meses/novo" element={<MonthFormPage />} />
+              <Route path="/meses/:id" element={<MonthPage />} />
+              <Route path="/meses/:id/editar" element={<MonthFormPage />} />
+              <Route path="/meses/:id/eventos/novo" element={<EventFormPage />} />
+              <Route path="/meses/:id/eventos/:eventId" element={<EventFormPage />} />
             </Route>
             <Route path="*" element={<HomePage />} />
           </Route>
