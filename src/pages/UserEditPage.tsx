@@ -9,7 +9,7 @@ import Switch from '../components/Switch'
 import Toast from '../components/Toast'
 import './UserEditPage.css'
 
-/** /equipe/:id: papel e acesso ao app de um usuário. Cada alteração grava na hora. */
+/** /equipe/:id: papel, acesso ao app e "pode coordenar" de um usuário. Cada alteração grava na hora. */
 function UserEditPage() {
   const { id } = useParams()
   const userId = Number(id)
@@ -20,6 +20,8 @@ function UserEditPage() {
   const roleId = useId()
   const accessId = useId()
   const accessHintId = useId()
+  const coordinateId = useId()
+  const coordinateHintId = useId()
 
   // undefined = carregando; null = não encontrado
   const [user, setUser] = useState<User | null | undefined>(undefined)
@@ -45,7 +47,7 @@ function UserEditPage() {
   // O admin não edita a si mesmo (não pode tirar o próprio acesso por engano).
   if (me && userId === me.id) return <Navigate to="/equipe" replace />
 
-  const displayName = user ? (user.screenName ?? user.name) : ''
+  const displayName = user ? (user.screenName ?? user.name ?? '') : ''
 
   // Otimista: muda na tela, grava, e volta ao valor anterior se falhar.
   const save = async (input: AccessInput) => {
@@ -87,7 +89,7 @@ function UserEditPage() {
           <section className="user-edit-identity">
             <Avatar user={user} size={88} />
             <h1>{displayName}</h1>
-            <p className="user-edit-muted">{user.email}</p>
+            <p className="user-edit-muted">{user.hasLogin ? user.email : 'ainda não entrou'}</p>
           </section>
 
           <section className="user-edit-card">
@@ -116,6 +118,22 @@ function UserEditPage() {
                 onChange={toggleAccess}
                 labelledBy={accessId}
                 describedBy={accessHintId}
+                disabled={saving}
+              />
+            </div>
+
+            <div className="user-edit-field user-edit-field-row">
+              <div className="user-edit-field-text">
+                <span id={coordinateId}>Pode coordenar</span>
+                <span id={coordinateHintId} className="user-edit-hint">
+                  {user.canCoordinate ? 'Pode ser coordenador de um time' : 'Não coordena times'}
+                </span>
+              </div>
+              <Switch
+                checked={user.canCoordinate}
+                onChange={(on) => void save({ canCoordinate: on })}
+                labelledBy={coordinateId}
+                describedBy={coordinateHintId}
                 disabled={saving}
               />
             </div>

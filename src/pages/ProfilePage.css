@@ -88,3 +88,9 @@
   font-size: 0.875rem;
   font-weight: 400;
 }
+
+.profile-searching {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}

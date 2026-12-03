@@ -41,7 +41,7 @@ function AdminPage() {
         <ul className="admin-list">
           {users.map((u) => {
             const isMe = u.id === me?.id
-            const name = u.screenName ?? u.name
+            const name = u.screenName ?? u.name ?? ''
             return (
               <li key={u.id} className="admin-user">
                 <span
@@ -56,6 +56,7 @@ function AdminPage() {
                     {name}
                     {isMe && <span className="admin-you"> (você)</span>}
                   </span>
+                  {!u.hasLogin && <span className="admin-user-note">ainda não entrou</span>}
                 </div>
 
                 {!isMe && (

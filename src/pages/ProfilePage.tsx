@@ -1,12 +1,22 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { ApiError, updateProfile, type ProfileField, type ProfileFieldErrors } from '../api/client'
+import {
+  ApiError,
+  findRosterMatch,
+  updateProfile,
+  type ProfileField,
+  type ProfileFieldErrors,
+  type Sex,
+} from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import Avatar from '../components/Avatar'
 import DatePicker from '../components/DatePicker'
+import './MonthsPage.css' // .sched-segmented (Homem/Mulher)
 import './ProfilePage.css'
 
-const MESSAGES: Record<ProfileField, Record<'required' | 'invalid', string>> = {
+type ErrorCode = NonNullable<ProfileFieldErrors[ProfileField]>
+
+const MESSAGES: Record<ProfileField, Partial<Record<ErrorCode, string>>> = {
   screenName: {
     required: 'Informe como você gostaria de ser chamado.',
     invalid: 'Use no máximo 50 caracteres.',
@@ -18,7 +28,23 @@ const MESSAGES: Record<ProfileField, Record<'required' | 'invalid', string>> = {
   whatsapp: {
     required: 'Informe o número do WhatsApp.',
     invalid: 'Use DDD + celular com 9 dígitos, ex.: (61) 99999-8888.',
+    in_use: 'Este WhatsApp já está em uso por outra pessoa.',
   },
+  sex: {
+    required: 'Escolha uma opção.',
+    invalid: 'Escolha uma opção.',
+  },
+}
+
+const SEX_OPTIONS: { value: Sex; label: string }[] = [
+  { value: 'male', label: 'Homem' },
+  { value: 'female', label: 'Mulher' },
+]
+
+/** Os 11 dígitos de um celular completo (DDD + 9 dígitos começando com 9), ou null. */
+function completeWhatsApp(masked: string): string | null {
+  const d = masked.replace(/\D/g, '')
+  return d.length === 11 && d[2] === '9' ? d : null
 }
 
 /** Formata os dígitos como (DD) 9XXXX-XXXX enquanto a pessoa digita. */
@@ -42,13 +68,50 @@ function ProfilePage({ mode }: Props) {
   const navigate = useNavigate()
   const user = state.status === 'authenticated' ? state.user : null
 
-  // Sugestão: nome e sobrenome do Google; a pessoa pode trocar.
-  const [screenName, setScreenName] = useState(user?.screenName ?? user?.name ?? '')
+  // Pessoa nova vê o nome em branco; com pré-cadastro, ele vem da busca.
+  const [screenName, setScreenName] = useState(user?.screenName ?? '')
   const [birthDate, setBirthDate] = useState(user?.birthDate ?? '')
   const [whatsapp, setWhatsapp] = useState(user?.whatsapp ? maskWhatsApp(user.whatsapp.slice(3)) : '')
+  const [sex, setSex] = useState<Sex | ''>(user?.sex ?? '')
   const [errors, setErrors] = useState<ProfileFieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+
+  // Cadastro em dois passos: primeiro só o WhatsApp. Com o número completo, o
+  // app procura um pré-cadastro e mostra os outros campos (preenchidos ou em
+  // branco). Depois de aparecerem, eles não somem mais.
+  const [revealed, setRevealed] = useState(editing || !!user?.whatsapp)
+  const [searching, setSearching] = useState(false)
+  const lookedUp = useRef<string | null>(null) // último número buscado
+  const fullNumber = editing ? null : completeWhatsApp(whatsapp)
+
+  useEffect(() => {
+    if (!fullNumber || fullNumber === lookedUp.current) return
+    lookedUp.current = fullNumber
+    const controller = new AbortController()
+    setSearching(true)
+    findRosterMatch(fullNumber, controller.signal)
+      .then((match) => {
+        if (match) {
+          setScreenName(match.screenName ?? '')
+          setBirthDate(match.birthDate ?? '')
+          setSex(match.sex ?? '')
+        }
+      })
+      .catch(() => {
+        // Sem a busca (rede, 409...), segue com os campos como estão.
+      })
+      .finally(() => {
+        if (controller.signal.aborted) return // a limpeza abaixo já cuidou
+        setSearching(false)
+        setRevealed(true)
+      })
+    return () => {
+      controller.abort()
+      setSearching(false)
+      lookedUp.current = null // o número ainda não foi resolvido: buscar de novo
+    }
+  }, [fullNumber])
 
   if (!user) return null // o AuthGate já impede chegar aqui deslogado
 
@@ -58,11 +121,15 @@ function ProfilePage({ mode }: Props) {
     setErrors({})
     setFormError(null)
     try {
-      const updated = await updateProfile({ screenName, birthDate, whatsapp })
+      // Com o WhatsApp de um pré-cadastro, o usuário devolvido é o pré-cadastro
+      // (outro id); a sessão continua a mesma.
+      const updated = await updateProfile({ screenName, birthDate, whatsapp, sex })
       setUser(updated)
       navigate('/', { replace: true })
     } catch (err) {
-      if (err instanceof ApiError && err.fields) {
+      if (err instanceof ApiError && err.code === 'whatsapp_in_use') {
+        setErrors({ whatsapp: 'in_use' })
+      } else if (err instanceof ApiError && err.fields) {
         setErrors(err.fields as ProfileFieldErrors)
       } else if (!(err instanceof ApiError && err.status === 401)) {
         setFormError('Não foi possível salvar agora. Tente de novo.')
@@ -80,6 +147,31 @@ function ProfilePage({ mode }: Props) {
     ) : null
   }
 
+  const whatsappField = (
+    <label className="field">
+      <span>WhatsApp</span>
+      <span className="phone">
+        <span className="phone-country" aria-label="Brasil, código 55">
+          +55
+        </span>
+        <input
+          type="tel"
+          name="whatsapp"
+          value={whatsapp}
+          onChange={(e) => setWhatsapp(maskWhatsApp(e.target.value))}
+          inputMode="numeric"
+          autoComplete="tel-national"
+          placeholder="(61) 99999-8888"
+          required
+          aria-invalid={!!errors.whatsapp}
+          aria-describedby={errors.whatsapp ? 'whatsapp-error' : undefined}
+        />
+      </span>
+      {fieldError('whatsapp')}
+      {searching && <span className="profile-searching">Procurando seu cadastro…</span>}
+    </label>
+  )
+
   return (
     <main className="profile">
       <header className="profile-header">
@@ -91,56 +183,60 @@ function ProfilePage({ mode }: Props) {
       </header>
 
       <form className="profile-form" onSubmit={submit} noValidate>
-        <label className="field">
-          <span>Como gostaria de ser chamado?</span>
-          <input
-            type="text"
-            name="screenName"
-            value={screenName}
-            onChange={(e) => setScreenName(e.target.value)}
-            maxLength={50}
-            autoComplete="nickname"
-            required
-            aria-invalid={!!errors.screenName}
-            aria-describedby={errors.screenName ? 'screenName-error' : undefined}
-          />
-          {fieldError('screenName')}
-        </label>
+        {!editing && whatsappField}
 
-        <div className="field">
-          <span id="birthDate-label">Data de nascimento</span>
-          <DatePicker
-            value={birthDate}
-            onChange={setBirthDate}
-            title="Data de nascimento"
-            labelledBy="birthDate-label"
-            describedBy={errors.birthDate ? 'birthDate-error' : undefined}
-            invalid={!!errors.birthDate}
-          />
-          {fieldError('birthDate')}
-        </div>
+        {revealed && (
+          <>
+            <label className="field">
+              <span>Como gostaria de ser chamado?</span>
+              <input
+                type="text"
+                name="screenName"
+                value={screenName}
+                onChange={(e) => setScreenName(e.target.value)}
+                maxLength={50}
+                autoComplete="nickname"
+                required
+                aria-invalid={!!errors.screenName}
+                aria-describedby={errors.screenName ? 'screenName-error' : undefined}
+              />
+              {fieldError('screenName')}
+            </label>
 
-        <label className="field">
-          <span>WhatsApp</span>
-          <span className="phone">
-            <span className="phone-country" aria-label="Brasil, código 55">
-              +55
-            </span>
-            <input
-              type="tel"
-              name="whatsapp"
-              value={whatsapp}
-              onChange={(e) => setWhatsapp(maskWhatsApp(e.target.value))}
-              inputMode="numeric"
-              autoComplete="tel-national"
-              placeholder="(61) 99999-8888"
-              required
-              aria-invalid={!!errors.whatsapp}
-              aria-describedby={errors.whatsapp ? 'whatsapp-error' : undefined}
-            />
-          </span>
-          {fieldError('whatsapp')}
-        </label>
+            <div className="field">
+              <span id="birthDate-label">Data de nascimento</span>
+              <DatePicker
+                value={birthDate}
+                onChange={setBirthDate}
+                title="Data de nascimento"
+                labelledBy="birthDate-label"
+                describedBy={errors.birthDate ? 'birthDate-error' : undefined}
+                invalid={!!errors.birthDate}
+              />
+              {fieldError('birthDate')}
+            </div>
+
+            <div className="field">
+              <span id="sex-label">Sexo</span>
+              <div
+                className="sched-segmented"
+                role="group"
+                aria-labelledby="sex-label"
+                aria-invalid={!!errors.sex}
+                aria-describedby={errors.sex ? 'sex-error' : undefined}
+              >
+                {SEX_OPTIONS.map((o) => (
+                  <button key={o.value} type="button" aria-pressed={sex === o.value} onClick={() => setSex(o.value)}>
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+              {fieldError('sex')}
+            </div>
+          </>
+        )}
+
+        {editing && whatsappField}
 
         {formError && (
           <p className="field-error" role="alert">
@@ -148,7 +244,7 @@ function ProfilePage({ mode }: Props) {
           </p>
         )}
 
-        <button type="submit" className="button-primary" disabled={saving}>
+        <button type="submit" className="button-primary" disabled={saving || !revealed}>
           {saving ? 'Salvando…' : 'Salvar'}
         </button>
         {editing ? (
