@@ -28,6 +28,8 @@ Os nomes da primeira coluna são os que usamos na conversa para falar de cada te
 | **Home** | `/` | `HomePage` | todos | Deslogada: logo e "Entrar com Google". Logada: foto, nome e menu ☰ por papel |
 | **Cadastro** | `/cadastro` | `ProfilePage` | logado sem cadastro | Nome de exibição, nascimento e WhatsApp (obrigatório) |
 | **Meus dados** | `/meus-dados` | `ProfilePage` | logado | O mesmo formulário do cadastro, para alterar depois |
+| **Minha disponibilidade** | `/disponibilidade` | `AvailabilityListPage` | logado | Todos os formulários, com selo "Em breve", "Pendente", "Respondido" ou "Encerrado" |
+| **Responder formulário** | `/disponibilidade/:monthId` | `AvailabilityFormPage` | logado | "Pode servir em todos?" (Sim/Não), domingos agrupados com "Não posso", eventos "Especial", perguntas extras; fora da votação, só visualização |
 | **Equipe** | `/equipe` | `AdminPage` | admin | Lista de usuários: foto, nome, editar e WhatsApp |
 | **Editar usuário** | `/equipe/:id` | `UserEditPage` | admin | Papel e acesso ao app, gravação imediata |
 | **Lista de formulários** | `/meses` | `MonthsPage` | admin | Título "Formulários", botão "+ Novo formulário" e um item por mês |
