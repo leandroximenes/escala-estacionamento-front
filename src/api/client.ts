@@ -131,6 +131,25 @@ export type AvailabilityInput = {
 
 // --- Erros ---
 
+/** Usuário ativo que ainda não respondeu um formulário em votação. */
+export type PendingUser = {
+  id: number
+  name: string // nome de exibição ou, sem ele, o nome do Google
+  pictureUrl: string | null
+  whatsapp: string | null // null quando o cadastro não foi completado
+}
+
+/** Formulário com votação aberta hoje e quem falta responder (só admin). */
+export type PendingMonth = {
+  id: number
+  year: number
+  month: number
+  votingStartsOn: string
+  votingEndsOn: string
+  pendingCount: number
+  pending: PendingUser[] // ordem alfabética; vazio = todos responderam
+}
+
 export type ProfileField = keyof ProfileInput
 export type ProfileFieldErrors = Partial<Record<ProfileField, 'required' | 'invalid'>>
 
@@ -283,6 +302,12 @@ export function getAvailability(monthId: number, signal?: AbortSignal): Promise<
 /** Grava ou substitui a minha resposta. 409 voting_not_started / voting_closed fora da votação. */
 export function saveAvailability(monthId: number, input: AvailabilityInput): Promise<AvailabilityForm> {
   return apiFetch<AvailabilityForm>(`/api/availability/${monthId}`, { method: 'PUT', body: input })
+}
+
+/** Formulários com votação aberta hoje e quem ainda não respondeu. Só admin. */
+export async function getPending(signal?: AbortSignal): Promise<PendingMonth[]> {
+  const { months } = await apiFetch<{ months: PendingMonth[] }>('/api/admin/pending', { signal })
+  return months
 }
 
 /** Encerra a sessão no backend. O token local é apagado mesmo se a chamada falhar. */

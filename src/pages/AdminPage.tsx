@@ -4,10 +4,8 @@ import { ApiError, listUsers, type User } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import Avatar from '../components/Avatar'
 import PageHeader from '../components/PageHeader'
+import { whatsappLink } from '../components/whatsapp'
 import './AdminPage.css'
-
-/** +5561999998888 → https://wa.me/5561999998888 (abre o app ou o WhatsApp Web). */
-const whatsappLink = (number: string) => `https://wa.me/${number.replace(/\D/g, '')}`
 
 function AdminPage() {
   const { state } = useAuth()
