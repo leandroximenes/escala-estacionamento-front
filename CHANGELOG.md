@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.9.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.8.0...v1.9.0) (2026-12-04)
+
+### Features
+
+* **claude:** Add 'Regras da escala' section to CLAUDE.md, detailing the route and functionality for managing scale rules, including editor features and display options. ([3530ebb](https://github.com/leandroximenes/escala-estacionamento-front/commit/3530ebb788725ab434629df4980edec101da0ba0))
+* **rules:** Add RuleFormPage for creating and editing rules, enhance RuleEditor with improved mention functionality and popup suggestions. ([2c5841b](https://github.com/leandroximenes/escala-estacionamento-front/commit/2c5841b61ff1ec8e12f454f32c2d7a999bd8011e))
+* **rules:** Implement rules management feature with editor and display components, including API integration for creating, updating, and listing rules. ([a6e2956](https://github.com/leandroximenes/escala-estacionamento-front/commit/a6e2956a9d0a27b8371eeff246288a9ab8c0893c))
+* **rules:** Update 'Regras da escala' section in CLAUDE.md to include new rule form functionality and improved navigation for adding and editing rules. ([6ab6529](https://github.com/leandroximenes/escala-estacionamento-front/commit/6ab6529f2cfeb1f7ca76b44e4f434b9f3f882247))
+
 ## [1.8.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.7.0...v1.8.0) (2026-12-03)
 
 ### Features
