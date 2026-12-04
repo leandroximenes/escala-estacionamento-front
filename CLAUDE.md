@@ -37,6 +37,7 @@ Os nomes da primeira coluna são os que usamos na conversa para falar de cada te
 | **Detalhe do formulário** | `/meses/:id` | `MonthPage` | admin | Um cartão: parte Detalhes (votação, perguntas, "Editar formulário"), linha divisória, parte Eventos ("+ Adicionar evento") |
 | **Formulário de evento** (criar/editar) | `/meses/:id/eventos/novo`, `/meses/:id/eventos/:eventId` | `EventFormPage` | admin | Nome, dia, chegada e saída |
 | **Pendências** | `/pendencias` | `PendingPage` | admin | Um bloco por formulário em votação: "Votação até DD/MM · faltam N" e quem não respondeu, com WhatsApp e mensagem de cobrança pronta; depois, "Cadastro não finalizado" |
+| **Regras da escala** | `/regras` | `RulesPage` | admin | "+ Adicionar regra"; seções numeradas "Apenas para a próxima escala" (em destaque, só se houver) e "Regras gerais", com menções em destaque e "alterada em … por …"; "Desativadas" recolhida. Editor no bottom sheet com menções `@` |
 | **Volta do login** | `/login/callback` | `LoginCallbackPage` | — | Recebe a volta do Google; sem interface própria |
 | **Status** | `/status` | `StatusPage` | qualquer um | Status da API e do banco (sem link: só digitando a URL) |
 
@@ -61,7 +62,7 @@ frontend/
     ├── vite-env.d.ts     ← tipos de import.meta.env (VITE_API_URL, VITE_GOOGLE_CLIENT_ID)
     ├── auth/             ← login com Google (redirecionamento), AuthProvider, guarda de rotas
     ├── components/       ← componentes reutilizáveis (Avatar, DatePicker, Switch, ConfirmDialog, Toast,
-    │                       PageHeader, BottomSheet, MonthPicker, TimePicker)
+    │                       PageHeader, BottomSheet, MonthPicker, TimePicker, RuleEditor)
     └── api/client.ts     ← chamadas à API (espelha ../backend/openapi.yaml) e token de sessão
 ```
 
