@@ -11,6 +11,7 @@ import {
   type Question,
   type RuleTextError,
 } from '../api/client'
+import { useAuth } from '../auth/AuthContext'
 import ConfirmDialog from '../components/ConfirmDialog'
 import MentionTextarea from '../components/MentionTextarea'
 import PageHeader from '../components/PageHeader'
@@ -29,6 +30,8 @@ const REQUEST_LINK = 'Tem algum pedido para a escala deste mês?'
 const REQUEST_LABEL = 'Pedido para o coordenador'
 const REQUEST_PLACEHOLDER = 'Algo pontual para este mês.\nEx.: Servir junto com @Fred'
 const REQUEST_SENT = 'Seu pedido foi enviado ao coordenador.'
+// O pedido precisa citar alguém: sem menção, a regra aprovada fica sem ligação com uma pessoa.
+const REQUEST_MENTION_REQUIRED = 'Cite pelo menos uma pessoa com @, inclusive você, se o pedido for seu.'
 // Pop-up antes de abrir o campo: o recurso existe, mas é para usar de vez em quando.
 const REQUEST_DIALOG = {
   title: 'Antes de fazer um pedido 💛',
@@ -64,6 +67,7 @@ function validate(
 ): FieldErrors {
   const errs: FieldErrors = {}
   if (ruleLength(proposal) > RULE_MAX_LENGTH) errs.ruleProposal = 'too_long'
+  else if (proposal.trim() && !/@\[\d+\]/.test(proposal)) errs.ruleProposal = 'mention_required'
   if (availableAll === null) errs.availableAll = 'required'
   if (availableAll === false && unavailable.size === 0) errs.unavailableEventIds = 'required'
   for (const q of form.questions) {
@@ -83,6 +87,8 @@ function AvailabilityFormPage() {
   const monthId = Number(param)
   const navigate = useNavigate()
   const formId = useId()
+  const { state: auth } = useAuth()
+  const userId = auth.status === 'authenticated' ? auth.user.id : null
 
   // undefined = carregando; null = não encontrado
   const [form, setForm] = useState<AvailabilityForm | null | undefined>(undefined)
@@ -346,12 +352,15 @@ function AvailabilityFormPage() {
                   setErrors(({ ruleProposal: _drop, ...rest }) => rest)
                 }}
                 error={
-                  errors.ruleProposal
-                    ? (RULE_TEXT_ERRORS[errors.ruleProposal as RuleTextError] ?? 'Revise o pedido.')
-                    : null
+                  errors.ruleProposal === 'mention_required'
+                    ? REQUEST_MENTION_REQUIRED
+                    : errors.ruleProposal
+                      ? (RULE_TEXT_ERRORS[errors.ruleProposal as RuleTextError] ?? 'Revise o pedido.')
+                      : null
                 }
                 rows={2}
                 autoFocus={requestFocus}
+                self={people.find((p) => p.id === userId)}
                 showMentioned
               />
             )}
