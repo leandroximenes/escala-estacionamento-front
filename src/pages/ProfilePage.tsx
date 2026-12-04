@@ -20,6 +20,7 @@ const MESSAGES: Record<ProfileField, Partial<Record<ErrorCode, string>>> = {
   screenName: {
     required: 'Informe como você gostaria de ser chamado.',
     invalid: 'Use no máximo 50 caracteres.',
+    in_use: 'Este nome já está em uso. Use um sobrenome ou apelido.',
   },
   birthDate: {
     required: 'Informe a data de nascimento.',
@@ -129,6 +130,8 @@ function ProfilePage({ mode }: Props) {
     } catch (err) {
       if (err instanceof ApiError && err.code === 'whatsapp_in_use') {
         setErrors({ whatsapp: 'in_use' })
+      } else if (err instanceof ApiError && err.code === 'screen_name_in_use') {
+        setErrors({ screenName: 'in_use' })
       } else if (err instanceof ApiError && err.fields) {
         setErrors(err.fields as ProfileFieldErrors)
       } else if (!(err instanceof ApiError && err.status === 401)) {

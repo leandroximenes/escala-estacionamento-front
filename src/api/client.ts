@@ -289,6 +289,8 @@ export function getMe(signal?: AbortSignal): Promise<User> {
  * Grava o cadastro. Com o cadastro incompleto e o WhatsApp de um pré-cadastrado,
  * o backend junta os dois: o usuário devolvido pode ter outro id.
  * 409 whatsapp_in_use: o número é de outra pessoa.
+ * 409 screen_name_in_use: outra pessoa já usa esse nome de exibição
+ * (o backend ignora maiúsculas e acentos).
  */
 export function updateProfile(input: ProfileInput): Promise<User> {
   return apiFetch<User>('/api/me', { method: 'PUT', body: input })
