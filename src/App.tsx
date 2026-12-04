@@ -14,6 +14,8 @@ import MonthPage from './pages/MonthPage'
 import MonthsPage from './pages/MonthsPage'
 import PendingPage from './pages/PendingPage'
 import ProfilePage from './pages/ProfilePage'
+import RuleFormPage from './pages/RuleFormPage'
+import RulesPage from './pages/RulesPage'
 import StatusPage from './pages/StatusPage'
 import UserEditPage from './pages/UserEditPage'
 
@@ -45,6 +47,9 @@ function App() {
               <Route path="/meses/:id/eventos/novo" element={<EventFormPage />} />
               <Route path="/meses/:id/eventos/:eventId" element={<EventFormPage />} />
               <Route path="/pendencias" element={<PendingPage />} />
+              <Route path="/regras" element={<RulesPage />} />
+              <Route path="/regras/nova" element={<RuleFormPage />} />
+              <Route path="/regras/:id/editar" element={<RuleFormPage />} />
             </Route>
             <Route path="*" element={<HomePage />} />
           </Route>

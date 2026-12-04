@@ -18,6 +18,7 @@ const MENU: MenuItem[] = [
   { label: 'Gerenciar equipe', hint: 'Papéis, situação e contato', to: '/equipe', icon: '👥', roles: ['admin'] },
   { label: 'Formulários', hint: 'Criar e editar formulários do mês', to: '/meses', icon: '📋', roles: ['admin'] },
   { label: 'Pendências', hint: 'Quem ainda não respondeu', to: '/pendencias', icon: '⏳', roles: ['admin'] },
+  { label: 'Regras da escala', hint: 'Como montar a escala', to: '/regras', icon: '📏', roles: ['admin'] },
 ]
 
 function renderMenuItem(item: MenuItem) {

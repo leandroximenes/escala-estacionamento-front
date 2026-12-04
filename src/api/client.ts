@@ -354,6 +354,49 @@ export function getPending(signal?: AbortSignal): Promise<PendingList> {
   return apiFetch<PendingList>('/api/admin/pending', { signal })
 }
 
+// --- Regras da escala (só admin) ---
+
+/** Pessoa citada numa regra, ou autor da última alteração, com o nome de exibição atual. */
+export type Person = { id: number; name: string }
+
+/**
+ * Regra da escala. `text` guarda as menções como `@[id]`; `mentions` traz essas
+ * pessoas com o nome atual, para a tela trocar `@[id]` por `@Nome`.
+ */
+export type Rule = {
+  id: number
+  text: string
+  mentions: Person[]
+  nextScheduleOnly: boolean // true = só para a próxima escala; false = geral
+  active: boolean
+  updatedAt: string // RFC 3339 em UTC, com segundos
+  updatedBy: Person
+}
+
+export type RulesList = { rules: Rule[] } // ordem de criação, ativas e inativas
+
+/** Erros de `fields.text` na criação e na edição. */
+export type RuleTextError = 'required' | 'too_long' | 'unknown_user'
+
+export type RuleInput = { text: string; nextScheduleOnly: boolean }
+
+export function listRules(signal?: AbortSignal): Promise<RulesList> {
+  return apiFetch<RulesList>('/api/admin/rules', { signal })
+}
+
+export function createRule(input: RuleInput): Promise<Rule> {
+  return apiFetch<Rule>('/api/admin/rules', { method: 'POST', body: input })
+}
+
+export function updateRule(id: number, input: RuleInput): Promise<Rule> {
+  return apiFetch<Rule>(`/api/admin/rules/${id}`, { method: 'PUT', body: input })
+}
+
+/** Desativa ou reativa. Regras nunca são apagadas. */
+export function setRuleActive(id: number, active: boolean): Promise<Rule> {
+  return apiFetch<Rule>(`/api/admin/rules/${id}`, { method: 'PATCH', body: { active } })
+}
+
 /** Encerra a sessão no backend. O token local é apagado mesmo se a chamada falhar. */
 export async function logout(): Promise<void> {
   try {
