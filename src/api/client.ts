@@ -137,12 +137,21 @@ export type AvailabilityForm = {
   events: ScheduleEvent[] // pela chegada
   questions: Question[]
   response: AvailabilityResponse | null // null = ainda não respondeu
+  ruleProposal: MyRuleProposal | null // null = não propôs regra neste mês
 }
+
+/**
+ * Proposta de regra do próprio usuário no mês. `locked`: o admin já decidiu
+ * (aprovou ou arquivou, sem dizer qual) e `text` vem null.
+ */
+export type MyRuleProposal = { locked: boolean; text: string | null; mentions: Person[] }
 
 export type AvailabilityInput = {
   availableAll: boolean
   unavailableEventIds: number[]
   answers: AvailabilityAnswer[]
+  /** Proposta de regra com `@[id]`. Ausente = mantém; "" = retira; texto = cria ou troca. */
+  ruleProposal?: string
 }
 
 // --- Erros ---
@@ -344,9 +353,21 @@ export function saveAvailability(monthId: number, input: AvailabilityInput): Pro
   return apiFetch<AvailabilityForm>(`/api/availability/${monthId}`, { method: 'PUT', body: input })
 }
 
+/** Proposta de regra de um voluntário, aguardando aprovação do coordenador (só admin). */
+export type PendingRuleProposal = {
+  id: number
+  text: string // com `@[id]`
+  mentions: Person[]
+  nextScheduleOnly: boolean
+  proposedBy: MentionPerson
+  month: { id: number; year: number; month: number }
+  updatedAt: string
+}
+
 export type PendingList = {
   months: PendingMonth[]
   incompleteProfiles: IncompleteProfile[] // ordem alfabética
+  ruleProposals: PendingRuleProposal[] // da mais antiga para a mais nova
 }
 
 /** Formulários com votação aberta hoje, quem não respondeu e quem não finalizou o cadastro. Só admin. */
@@ -395,6 +416,27 @@ export function updateRule(id: number, input: RuleInput): Promise<Rule> {
 /** Desativa ou reativa. Regras nunca são apagadas. */
 export function setRuleActive(id: number, active: boolean): Promise<Rule> {
   return apiFetch<Rule>(`/api/admin/rules/${id}`, { method: 'PATCH', body: { active } })
+}
+
+/** Aprova a proposta, com o texto e o tipo escolhidos pelo admin. 409 already_decided se já foi decidida. */
+export function approveRuleProposal(id: number, input: RuleInput): Promise<Rule> {
+  return apiFetch<Rule>(`/api/admin/rule-proposals/${id}/approve`, { method: 'POST', body: input })
+}
+
+/** Arquiva (recusa) a proposta. Ela fica guardada. 409 already_decided se já foi decidida. */
+export function archiveRuleProposal(id: number): Promise<{ id: number; status: 'archived' }> {
+  return apiFetch(`/api/admin/rule-proposals/${id}/archive`, { method: 'POST' })
+}
+
+// --- Pessoas para menções (qualquer usuário logado) ---
+
+/** Pessoa que pode ser citada com @: só id, nome e foto. */
+export type MentionPerson = { id: number; name: string; pictureUrl: string | null }
+
+/** Usuários ativos com nome, em ordem alfabética, para as menções @. */
+export async function getPeople(signal?: AbortSignal): Promise<MentionPerson[]> {
+  const res = await apiFetch<{ people: MentionPerson[] }>('/api/people', { signal })
+  return res.people
 }
 
 /** Encerra a sessão no backend. O token local é apagado mesmo se a chamada falhar. */

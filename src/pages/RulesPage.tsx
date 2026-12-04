@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { ApiError, listRules, setRuleActive, type Rule } from '../api/client'
 import ConfirmDialog from '../components/ConfirmDialog'
 import PageHeader from '../components/PageHeader'
-import { ruleSegments } from '../components/ruleMentions'
+import RuleText from '../components/RuleText'
 import Toast from '../components/Toast'
 import './MonthsPage.css'
 import type { RuleSavedState } from './RuleFormPage'
@@ -24,23 +24,6 @@ const stampFormat = new Intl.DateTimeFormat('pt-BR', {
 function stamp(iso: string): string {
   const p = Object.fromEntries(stampFormat.formatToParts(new Date(iso)).map((x) => [x.type, x.value]))
   return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}:${p.second}`
-}
-
-/** Texto da regra com as menções trocadas pelo nome atual, em destaque. */
-function RuleText({ rule }: { rule: Rule }) {
-  return (
-    <p className="rule-text">
-      {ruleSegments(rule.text, rule.mentions).map((s, i) =>
-        s.kind === 'text' ? (
-          s.text
-        ) : (
-          <strong key={i} className="rule-mention">
-            @{s.name}
-          </strong>
-        ),
-      )}
-    </p>
-  )
 }
 
 /** /regras: regras da escala, em itens numerados, com menções às pessoas. Só admin. */
@@ -101,7 +84,7 @@ function RulesPage() {
             {i + 1}.
           </span>
           <div className="rule-body">
-            <RuleText rule={r} />
+            <RuleText text={r.text} mentions={r.mentions} />
             <p className="rule-meta">
               alterada em {stamp(r.updatedAt)} por {r.updatedBy.name}
             </p>
@@ -164,7 +147,7 @@ function RulesPage() {
             {inactive.map((r) => (
               <li key={r.id} className="rule-item">
                 <div className="rule-body">
-                  <RuleText rule={r} />
+                  <RuleText text={r.text} mentions={r.mentions} />
                   <p className="rule-meta">
                     alterada em {stamp(r.updatedAt)} por {r.updatedBy.name}
                   </p>

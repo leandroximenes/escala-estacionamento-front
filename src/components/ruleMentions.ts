@@ -9,6 +9,16 @@ export type RuleSegment = { kind: 'text'; text: string } | { kind: 'mention'; id
 
 const STORED = /@\[(\d+)\]/g
 
+/** Tamanho máximo do texto de uma regra (ou proposta), em caracteres. */
+export const RULE_MAX_LENGTH = 1000
+
+/** Mensagens dos erros do texto de uma regra (ou proposta), como a API os devolve. */
+export const RULE_TEXT_ERRORS: Record<'required' | 'too_long' | 'unknown_user', string> = {
+  required: 'Escreva a regra.',
+  too_long: 'A regra passou de 1.000 caracteres.',
+  unknown_user: 'Uma das pessoas citadas não existe mais. Apague a menção e escolha de novo na lista.',
+}
+
 /**
  * Quebra o texto gravado em pedaços, trocando `@[id]` pelo nome atual.
  * Um id sem nome na lista (não deveria acontecer) fica como está.

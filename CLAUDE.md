@@ -29,14 +29,15 @@ Os nomes da primeira coluna são os que usamos na conversa para falar de cada te
 | **Cadastro** | `/cadastro` | `ProfilePage` | logado sem cadastro | Primeiro só o WhatsApp; com o número completo, busca o pré-cadastro e mostra nome, nascimento e sexo (preenchidos ou em branco) |
 | **Meus dados** | `/meus-dados` | `ProfilePage` | logado | Nome, nascimento, sexo e WhatsApp, para alterar depois |
 | **Minha disponibilidade** | `/disponibilidade` | `AvailabilityListPage` | logado | Todos os formulários, com selo "Em breve", "Pendente", "Respondido" ou "Encerrado" |
-| **Responder formulário** | `/disponibilidade/:monthId` | `AvailabilityFormPage` | logado | "Pode servir em todos?" (Sim/Não), domingos agrupados com "Não posso", eventos "Especial", perguntas extras; fora da votação, só visualização |
+| **Responder formulário** | `/disponibilidade/:monthId` | `AvailabilityFormPage` | logado | "Pode servir em todos?" (Sim/Não), domingos agrupados com "Não posso", eventos "Especial", perguntas extras, "Propor uma regra (opcional)" com menções `@`; fora da votação, só visualização |
 | **Equipe** | `/equipe` | `AdminPage` | admin | Lista de usuários: foto, nome ("ainda não entrou" nos pré-cadastrados), editar e WhatsApp |
 | **Editar usuário** | `/equipe/:id` | `UserEditPage` | admin | Papel, acesso ao app e "Pode coordenar", gravação imediata |
 | **Lista de formulários** | `/meses` | `MonthsPage` | admin | Título "Formulários", botão "+ Novo formulário" e um item por mês |
 | **Formulário do mês** (criar/editar) | `/meses/novo`, `/meses/:id/editar` | `MonthFormPage` | admin | Mês/ano, início e término da votação, perguntas extras |
 | **Detalhe do formulário** | `/meses/:id` | `MonthPage` | admin | Um cartão: parte Detalhes (votação, perguntas, "Editar formulário"), linha divisória, parte Eventos ("+ Adicionar evento") |
 | **Formulário de evento** (criar/editar) | `/meses/:id/eventos/novo`, `/meses/:id/eventos/:eventId` | `EventFormPage` | admin | Nome, dia, chegada e saída |
-| **Pendências** | `/pendencias` | `PendingPage` | admin | Um bloco por formulário em votação: "Votação até DD/MM · faltam N" e quem não respondeu, com WhatsApp e mensagem de cobrança pronta; depois, "Cadastro não finalizado" |
+| **Pendências** | `/pendencias` | `PendingPage` | admin | Um bloco por formulário em votação: "Votação até DD/MM · faltam N" e quem não respondeu, com WhatsApp e mensagem de cobrança pronta; "Regras propostas" pelos voluntários (tocar abre a Revisão de proposta); depois, "Cadastro não finalizado" |
+| **Revisão de proposta** | `/pendencias/propostas/:id` | `ProposalReviewPage` | admin | Proposta de um voluntário: texto com menções `@`, "Apenas para a próxima escala" (marcado), "Aprovar" e "Arquivar" (com confirmação); ao terminar, volta para `/pendencias` |
 | **Regras da escala** | `/regras` | `RulesPage` | admin | Seções numeradas "Apenas para a próxima escala" (em destaque, só se houver) e "Regras gerais", com menções em destaque e "alterada em … por …"; "Desativadas" recolhida. "+ Adicionar regra" e "Editar" abrem o Formulário de regra |
 | **Formulário de regra** (criar/editar) | `/regras/nova`, `/regras/:id/editar` | `RuleFormPage` | admin | Texto com menções `@` (popup de pessoas acima do texto), contador N/1000, "Apenas para a próxima escala" e as pessoas citadas; ao salvar, volta para `/regras` |
 | **Volta do login** | `/login/callback` | `LoginCallbackPage` | — | Recebe a volta do Google; sem interface própria |
@@ -63,7 +64,8 @@ frontend/
     ├── vite-env.d.ts     ← tipos de import.meta.env (VITE_API_URL, VITE_GOOGLE_CLIENT_ID)
     ├── auth/             ← login com Google (redirecionamento), AuthProvider, guarda de rotas
     ├── components/       ← componentes reutilizáveis (Avatar, DatePicker, Switch, ConfirmDialog, Toast,
-    │                       PageHeader, BottomSheet, MonthPicker, TimePicker, RuleEditor)
+    │                       PageHeader, BottomSheet, MonthPicker, TimePicker, RuleEditor,
+    │                       MentionTextarea, RuleText)
     └── api/client.ts     ← chamadas à API (espelha ../backend/openapi.yaml) e token de sessão
 ```
 
