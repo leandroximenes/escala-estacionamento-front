@@ -89,6 +89,25 @@ export function normalize(s: string): string {
 }
 
 /**
+ * Pessoas cujo nome tem o texto buscado no começo de alguma palavra, sem
+ * diferença de maiúsculas e acentos: "le" e "Le" acham "Leandro Ximenes" e
+ * "xim" também, mas "and" não. Quem começa pelo texto vem primeiro, e depois
+ * a ordem alfabética.
+ */
+export function matchPeople<T>(people: T[], nameOf: (p: T) => string, query: string): T[] {
+  const q = normalize(query).trim()
+  return people
+    .map((p) => {
+      const name = normalize(nameOf(p))
+      const rank = name.startsWith(q) ? 0 : name.includes(` ${q}`) ? 1 : -1
+      return { p, name, rank }
+    })
+    .filter((m) => m.rank >= 0)
+    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, 'pt-BR'))
+    .map((m) => m.p)
+}
+
+/**
  * Se o cursor está logo depois de um `@` sendo digitado, devolve onde ele
  * começa e o que já foi digitado depois dele (que pode ter espaço: "@Beto Pa").
  * O `@` precisa estar no começo ou depois de espaço/pontuação, e a busca para

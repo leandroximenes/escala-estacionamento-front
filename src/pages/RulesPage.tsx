@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
-import { ApiError, listRules, listUsers, setRuleActive, type Rule, type User } from '../api/client'
-import BottomSheet from '../components/BottomSheet'
+import { useLocation, useNavigate } from 'react-router'
+import { ApiError, listRules, setRuleActive, type Rule } from '../api/client'
 import ConfirmDialog from '../components/ConfirmDialog'
 import PageHeader from '../components/PageHeader'
-import RuleEditor from '../components/RuleEditor'
 import { ruleSegments } from '../components/ruleMentions'
 import Toast from '../components/Toast'
 import './MonthsPage.css'
+import type { RuleSavedState } from './RuleFormPage'
 import './RulesPage.css'
 
 // "03/12/2026 14:32:07" no horário de Brasília, seja qual for o fuso do celular.
@@ -44,27 +43,25 @@ function RuleText({ rule }: { rule: Rule }) {
   )
 }
 
-type Editing = { rule?: Rule } | null
-
 /** /regras: regras da escala, em itens numerados, com menções às pessoas. Só admin. */
 function RulesPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [rules, setRules] = useState<Rule[] | null>(null)
-  const [people, setPeople] = useState<User[]>([])
   const [loadError, setLoadError] = useState(false)
-  const [editing, setEditing] = useState<Editing>(null)
   const [confirmOff, setConfirmOff] = useState<Rule | null>(null)
   const [busy, setBusy] = useState<number | null>(null) // id da regra sendo ativada/desativada
   const [feedback, setFeedback] = useState<{ id: number; kind: 'ok' | 'error'; text: string } | null>(null)
   const closeFeedback = useCallback(() => setFeedback(null), [])
+  // Volta do formulário: mostra "Salvo." uma vez.
+  const savedForm = (location.state as RuleSavedState | null)?.saved
+  // Limpa o state da navegação: voltar a esta tela não repete o aviso.
+  const closeSaved = useCallback(() => navigate('.', { replace: true, state: null }), [navigate])
 
   useEffect(() => {
     const ctrl = new AbortController()
-    Promise.all([listRules(ctrl.signal), listUsers(ctrl.signal)])
-      .then(([list, users]) => {
-        setRules(list.rules)
-        setPeople(users.filter((u) => u.status === 'active' && (u.screenName ?? u.name)))
-      })
+    listRules(ctrl.signal)
+      .then((list) => setRules(list.rules))
       .catch((err: unknown) => {
         if (!ctrl.signal.aborted) setLoadError(true)
         if (err instanceof ApiError && err.status === 403) navigate('/', { replace: true })
@@ -77,12 +74,6 @@ function RulesPage() {
       if (!list) return list
       return list.some((r) => r.id === rule.id) ? list.map((r) => (r.id === rule.id ? rule : r)) : [...list, rule]
     })
-
-  const saved = (rule: Rule) => {
-    replace(rule)
-    setEditing(null)
-    setFeedback({ id: Date.now(), kind: 'ok', text: 'Salvo.' })
-  }
 
   const toggle = async (rule: Rule, active: boolean) => {
     setConfirmOff(null)
@@ -115,7 +106,7 @@ function RulesPage() {
               alterada em {stamp(r.updatedAt)} por {r.updatedBy.name}
             </p>
             <div className="rule-actions">
-              <button type="button" className="button-secondary" onClick={() => setEditing({ rule: r })}>
+              <button type="button" className="button-secondary" onClick={() => navigate(`/regras/${r.id}/editar`)}>
                 Editar
               </button>
               <button
@@ -138,7 +129,7 @@ function RulesPage() {
       <PageHeader title="Regras da escala" backTo="/" />
 
       <div className="sched-actions">
-        <button type="button" className="button-primary" onClick={() => setEditing({})} disabled={!rules}>
+        <button type="button" className="button-primary" onClick={() => navigate('/regras/nova')}>
           + Adicionar regra
         </button>
       </div>
@@ -194,14 +185,6 @@ function RulesPage() {
         </details>
       )}
 
-      <BottomSheet
-        open={editing !== null}
-        onClose={() => setEditing(null)}
-        label={editing?.rule ? 'Editar regra' : 'Nova regra'}
-        title={editing?.rule ? 'Editar regra' : 'Nova regra'}
-      >
-        {editing && <RuleEditor rule={editing.rule} people={people} onSaved={saved} />}
-      </BottomSheet>
 
       <ConfirmDialog
         open={confirmOff !== null}
@@ -212,6 +195,8 @@ function RulesPage() {
         onConfirm={() => confirmOff && void toggle(confirmOff, false)}
         onCancel={() => setConfirmOff(null)}
       />
+
+      {savedForm && <Toast kind="ok" text="Salvo." onClose={closeSaved} autoCloseMs={3000} />}
 
       {feedback && (
         <Toast
