@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.10.0...v1.11.0) (2026-12-04)
+
+### Features
+
+* **claude:** Enhance 'Responder formulário' section in CLAUDE.md to include a link for special requests with confirmation pop-up and a field for coordinator messages with mentions. ([7ab23c7](https://github.com/leandroximenes/escala-estacionamento-front/commit/7ab23c761653855c58f7f6cfd16d6f3d0675bd9b))
+* **confirm-dialog:** Update ConfirmDialog to support multiple message paragraphs and add emphasis option for buttons. Integrate ConfirmDialog into AvailabilityFormPage for special request handling with a confirmation pop-up. ([5679ee4](https://github.com/leandroximenes/escala-estacionamento-front/commit/5679ee41e6ef5c64f8ce915ac6ddc5ad0ead9a75))
+* **profile:** show message when the screen name is taken ([75903be](https://github.com/leandroximenes/escala-estacionamento-front/commit/75903be9a03a2599085a9835c83f43de475b1201))
+
 ## [1.10.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.9.0...v1.10.0) (2026-12-04)
 
 ### Features
