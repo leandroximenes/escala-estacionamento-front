@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.9.0...v1.10.0) (2026-12-04)
+
+### Features
+
+* **claude:** Update CLAUDE.md to enhance the 'Pendências' section with proposed rules feature and add 'Revisão de proposta' page for volunteer proposals, including mention functionality. ([672aeb2](https://github.com/leandroximenes/escala-estacionamento-front/commit/672aeb218351ef579d70e72c3569d71d13b69109))
+* **proposals:** Introduce ProposalReviewPage for reviewing volunteer rule proposals, enhance availability form with rule proposal input, and implement mention functionality for user tagging. ([74443b1](https://github.com/leandroximenes/escala-estacionamento-front/commit/74443b1da95f1ef81f5fab2805e8b99b0e4d94a6))
+
 ## [1.9.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.8.0...v1.9.0) (2026-12-04)
 
 ### Features
