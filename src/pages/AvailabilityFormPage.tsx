@@ -3,12 +3,18 @@ import { useNavigate, useParams } from 'react-router'
 import {
   ApiError,
   getAvailability,
+  getPeople,
   saveAvailability,
   type AvailabilityForm,
   type FieldErrors,
+  type MentionPerson,
   type Question,
+  type RuleTextError,
 } from '../api/client'
+import MentionTextarea from '../components/MentionTextarea'
 import PageHeader from '../components/PageHeader'
+import RuleText from '../components/RuleText'
+import { RULE_MAX_LENGTH, RULE_TEXT_ERRORS, ruleLength } from '../components/ruleMentions'
 import { availabilityRows, type AvailabilityRow } from '../components/availabilityRows'
 import { dayMonth, monthTitle } from '../components/scheduleFormat'
 import type { AvailabilitySavedState } from './AvailabilityListPage'
@@ -16,6 +22,11 @@ import './MonthsPage.css'
 import './AvailabilityPage.css'
 
 const ALL_QUESTION = 'Pode servir em todos os eventos do mês?'
+
+const PROPOSAL_LABEL = 'Propor uma regra (opcional)'
+const PROPOSAL_PLACEHOLDER =
+  'Uma proposta de regra para a escala em aberto. \nEx.: Poderia servir junto com meu amigo @Fred'
+const PROPOSAL_SENT = 'Sua proposta foi enviada ao coordenador.'
 
 const MESSAGES = {
   availableAll: 'Responda se pode servir em todos os eventos.',
@@ -37,8 +48,10 @@ function validate(
   availableAll: boolean | null,
   unavailable: Set<number>,
   answers: Record<number, string>,
+  proposal: string,
 ): FieldErrors {
   const errs: FieldErrors = {}
+  if (ruleLength(proposal) > RULE_MAX_LENGTH) errs.ruleProposal = 'too_long'
   if (availableAll === null) errs.availableAll = 'required'
   if (availableAll === false && unavailable.size === 0) errs.unavailableEventIds = 'required'
   for (const q of form.questions) {
@@ -71,12 +84,25 @@ function AvailabilityFormPage() {
   const [errors, setErrors] = useState<FieldErrors>({})
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  // Proposta de regra, já no formato gravado (`@[id]`); "" = sem proposta.
+  const [proposal, setProposal] = useState('')
+  // Pessoas para as menções da proposta. Se não carregar, o campo funciona sem a lista.
+  const [people, setPeople] = useState<MentionPerson[]>([])
+
+  useEffect(() => {
+    const ctrl = new AbortController()
+    getPeople(ctrl.signal)
+      .then(setPeople)
+      .catch(() => {})
+    return () => ctrl.abort()
+  }, [])
 
   useEffect(() => {
     const ctrl = new AbortController()
     getAvailability(monthId, ctrl.signal)
       .then((f) => {
         setForm(f)
+        setProposal(f.ruleProposal?.text ?? '')
         // Preenche com a resposta já gravada (se houver).
         setAvailableAll(f.response?.availableAll ?? null)
         setUnavailable(new Set(f.response?.unavailableEventIds ?? []))
@@ -116,7 +142,7 @@ function AvailabilityFormPage() {
     e.preventDefault()
     if (!form) return
     setSaveError(null)
-    const local = validate(form, availableAll, unavailable, answers)
+    const local = validate(form, availableAll, unavailable, answers, proposal)
     if (Object.keys(local).length > 0) return setErrors(local)
 
     setSaving(true)
@@ -126,6 +152,8 @@ function AvailabilityFormPage() {
         // Só os eventos que ainda são deste mês (e nenhum com "Sim").
         unavailableEventIds: availableAll ? [] : form.events.filter((ev) => unavailable.has(ev.id)).map((ev) => ev.id),
         answers: form.questions.map((q) => ({ questionId: q.id, value: answers[q.id] ?? '' })),
+        // Depois da decisão do coordenador o campo some; não envia nada.
+        ...(form.ruleProposal?.locked ? {} : { ruleProposal: proposal.trim() }),
       })
       const state: AvailabilitySavedState = { saved: monthTitle(form.year, form.month) }
       navigate('/disponibilidade', { state })
@@ -214,28 +242,33 @@ function AvailabilityFormPage() {
             )
           })}
 
-          <fieldset className="avail-group">
-            <legend className="avail-question">{ALL_QUESTION}</legend>
-            <div className="avail-choices">
-              <button
-                type="button"
-                className="avail-choice"
-                aria-pressed={availableAll === true}
-                onClick={() => chooseAll(true)}
-              >
-                Sim
-              </button>
-              <button
-                type="button"
-                className="avail-choice"
-                aria-pressed={availableAll === false}
-                onClick={() => chooseAll(false)}
-              >
-                Não
-              </button>
+          <div className="avail-group">
+            {/* Pergunta à esquerda e Sim/Não à direita, na mesma linha. */}
+            <div className="avail-inline">
+              <span className="avail-question" id={`${formId}-all`}>
+                {ALL_QUESTION}
+              </span>
+              <div className="avail-choices" role="group" aria-labelledby={`${formId}-all`}>
+                <button
+                  type="button"
+                  className="avail-choice"
+                  aria-pressed={availableAll === true}
+                  onClick={() => chooseAll(true)}
+                >
+                  Sim
+                </button>
+                <button
+                  type="button"
+                  className="avail-choice"
+                  aria-pressed={availableAll === false}
+                  onClick={() => chooseAll(false)}
+                >
+                  Não
+                </button>
+              </div>
             </div>
             {errors.availableAll && <p className="sched-field-error">{MESSAGES.availableAll}</p>}
-          </fieldset>
+          </div>
 
           {availableAll === false && (
             <fieldset className="avail-group" aria-describedby={`${formId}-events-hint`}>
@@ -269,6 +302,36 @@ function AvailabilityFormPage() {
               )}
             </fieldset>
           )}
+
+          <div className="avail-group avail-proposal">
+            {form.ruleProposal?.locked ? (
+              <>
+                <span className="avail-question">{PROPOSAL_LABEL}</span>
+                <p className="sched-muted">{PROPOSAL_SENT}</p>
+              </>
+            ) : (
+              // key: recria o campo com o texto gravado quando o formulário recarrega.
+              <MentionTextarea
+                key={`${form.monthId}-${reload}`}
+                label={PROPOSAL_LABEL}
+                placeholder={PROPOSAL_PLACEHOLDER}
+                people={people}
+                initialText={form.ruleProposal?.text ?? ''}
+                initialMentions={form.ruleProposal?.mentions}
+                onChange={(stored) => {
+                  setProposal(stored)
+                  setErrors(({ ruleProposal: _drop, ...rest }) => rest)
+                }}
+                error={
+                  errors.ruleProposal
+                    ? (RULE_TEXT_ERRORS[errors.ruleProposal as RuleTextError] ?? 'Revise a regra proposta.')
+                    : null
+                }
+                rows={3}
+                showMentioned
+              />
+            )}
+          </div>
 
           <div className="sched-actions">
             <button type="submit" className="button-primary" disabled={saving}>
@@ -317,6 +380,17 @@ function ReadOnlyView({ form, rows }: { form: AvailabilityForm; rows: Availabili
             <p className="sched-muted">Você não respondeu este formulário.</p>
           ) : (
             <p>{r.availableAll ? 'Pode servir em todos os eventos.' : 'Não pode em alguns eventos (marcados abaixo).'}</p>
+          )}
+        </section>
+      )}
+
+      {form.ruleProposal && (
+        <section className="sched-section">
+          <h3>Sua proposta de regra</h3>
+          {form.ruleProposal.locked || form.ruleProposal.text === null ? (
+            <p className="sched-muted">{PROPOSAL_SENT}</p>
+          ) : (
+            <RuleText text={form.ruleProposal.text} mentions={form.ruleProposal.mentions} />
           )}
         </section>
       )}

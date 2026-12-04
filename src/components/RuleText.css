@@ -1,0 +1,12 @@
+/* Texto de uma regra com as menções em destaque (RuleText). */
+
+.rule-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap; /* mantém as quebras de linha do textarea */
+}
+
+.rule-mention {
+  color: var(--primary);
+  font-weight: 700;
+}

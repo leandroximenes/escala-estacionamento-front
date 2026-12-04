@@ -48,15 +48,28 @@
   font-weight: 600;
 }
 
-/* Pergunta inicial: dois botões grandes, um embaixo do outro */
+/* Pergunta inicial: o texto à esquerda e os botões Sim/Não lado a lado, à direita */
+.avail-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.avail-inline .avail-question {
+  flex: 1;
+  min-width: 0;
+}
+
 .avail-choices {
   display: flex;
-  flex-direction: column;
+  flex: none;
   gap: 0.5rem;
 }
 
 .avail-choice {
-  min-height: 3.25rem;
+  min-width: 4rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
   border: 2px solid var(--primary);
   border-radius: 0.75rem;
   background: var(--surface);
