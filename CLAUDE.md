@@ -29,7 +29,7 @@ Os nomes da primeira coluna são os que usamos na conversa para falar de cada te
 | **Cadastro** | `/cadastro` | `ProfilePage` | logado sem cadastro | Primeiro só o WhatsApp; com o número completo, busca o pré-cadastro e mostra nome, nascimento e sexo (preenchidos ou em branco) |
 | **Meus dados** | `/meus-dados` | `ProfilePage` | logado | Nome, nascimento, sexo e WhatsApp, para alterar depois |
 | **Minha disponibilidade** | `/disponibilidade` | `AvailabilityListPage` | logado | Todos os formulários, com selo "Em breve", "Pendente", "Respondido" ou "Encerrado" |
-| **Responder formulário** | `/disponibilidade/:monthId` | `AvailabilityFormPage` | logado | "Pode servir em todos?" (Sim/Não), domingos agrupados com "Não posso", eventos "Especial", perguntas extras, "Propor uma regra (opcional)" com menções `@`; fora da votação, só visualização |
+| **Responder formulário** | `/disponibilidade/:monthId` | `AvailabilityFormPage` | logado | "Pode servir em todos?" (Sim/Não), domingos agrupados com "Não posso", eventos "Especial", perguntas extras, link "Tem algum pedido…" com pop-up de confirmação e campo "Pedido para o coordenador" com menções `@`; fora da votação, só visualização |
 | **Equipe** | `/equipe` | `AdminPage` | admin | Lista de usuários: foto, nome ("ainda não entrou" nos pré-cadastrados), editar e WhatsApp |
 | **Editar usuário** | `/equipe/:id` | `UserEditPage` | admin | Papel, acesso ao app e "Pode coordenar", gravação imediata |
 | **Lista de formulários** | `/meses` | `MonthsPage` | admin | Título "Formulários", botão "+ Novo formulário" e um item por mês |
