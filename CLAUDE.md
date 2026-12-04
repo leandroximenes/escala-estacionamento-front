@@ -37,7 +37,8 @@ Os nomes da primeira coluna são os que usamos na conversa para falar de cada te
 | **Detalhe do formulário** | `/meses/:id` | `MonthPage` | admin | Um cartão: parte Detalhes (votação, perguntas, "Editar formulário"), linha divisória, parte Eventos ("+ Adicionar evento") |
 | **Formulário de evento** (criar/editar) | `/meses/:id/eventos/novo`, `/meses/:id/eventos/:eventId` | `EventFormPage` | admin | Nome, dia, chegada e saída |
 | **Pendências** | `/pendencias` | `PendingPage` | admin | Um bloco por formulário em votação: "Votação até DD/MM · faltam N" e quem não respondeu, com WhatsApp e mensagem de cobrança pronta; depois, "Cadastro não finalizado" |
-| **Regras da escala** | `/regras` | `RulesPage` | admin | "+ Adicionar regra"; seções numeradas "Apenas para a próxima escala" (em destaque, só se houver) e "Regras gerais", com menções em destaque e "alterada em … por …"; "Desativadas" recolhida. Editor no bottom sheet com menções `@` |
+| **Regras da escala** | `/regras` | `RulesPage` | admin | Seções numeradas "Apenas para a próxima escala" (em destaque, só se houver) e "Regras gerais", com menções em destaque e "alterada em … por …"; "Desativadas" recolhida. "+ Adicionar regra" e "Editar" abrem o Formulário de regra |
+| **Formulário de regra** (criar/editar) | `/regras/nova`, `/regras/:id/editar` | `RuleFormPage` | admin | Texto com menções `@` (popup de pessoas acima do texto), contador N/1000, "Apenas para a próxima escala" e as pessoas citadas; ao salvar, volta para `/regras` |
 | **Volta do login** | `/login/callback` | `LoginCallbackPage` | — | Recebe a volta do Google; sem interface própria |
 | **Status** | `/status` | `StatusPage` | qualquer um | Status da API e do banco (sem link: só digitando a URL) |
 
