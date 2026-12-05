@@ -13,6 +13,8 @@ import {
   type AlgorithmState,
   type BuildResult,
   type DraftEvent,
+  type LeftOutGroup,
+  type LeftOutPerson,
   type EventAvailability,
   type NotAnsweredUser,
   type Rule,
@@ -546,6 +548,42 @@ function ResultStep({ monthId, onBack }: { monthId: number; onBack: () => void }
           ))}
         </section>
       )}
+
+      {generated && draft && <LeftOut people={draft.leftOut ?? []} />}
+    </section>
+  )
+}
+
+/** Grupos de quem ficou fora, na ordem em que interessam ao admin. */
+const LEFT_OUT_GROUPS: { group: LeftOutGroup; title: string }[] = [
+  { group: 'not_scheduled', title: 'Tiveram folga' },
+  { group: 'unavailable_all', title: 'Não puderam em nenhum evento' },
+  { group: 'not_answered', title: 'Não responderam' },
+]
+
+function LeftOut({ people }: { people: LeftOutPerson[] }) {
+  return (
+    <section className="sched-card">
+      <h3 className="wiz-subtitle">Fora da escala ({people.length})</h3>
+      {people.length === 0 && <p className="sched-muted">Todos os voluntários ativos estão na escala.</p>}
+      {LEFT_OUT_GROUPS.map(({ group, title }) => {
+        const list = people.filter((p) => p.group === group)
+        if (list.length === 0) return null
+        return (
+          <div key={group} className="wiz-day">
+            <h4 className="wiz-day-title">
+              {title} ({list.length})
+            </h4>
+            <ul className="wiz-chips">
+              {list.map((p) => (
+                <li key={p.id} className="wiz-chip wiz-chip-out">
+                  {p.name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      })}
     </section>
   )
 }

@@ -517,8 +517,13 @@ export type DraftEvent = ScheduleEvent & { people: Person[]; coordinatorId: numb
 
 export type DraftSource = { baseId: number; complementId: number | null; generatedBy: Person; generatedAt: string }
 
-/** Rascunho da escala, pela chegada. source null = nunca foi gerado. */
-export type ScheduleDraft = { events: DraftEvent[]; source: DraftSource | null }
+/** Grupo de quem ficou fora: "não posso" em tudo, não respondeu, ou podia e não foi escalado. */
+export type LeftOutGroup = 'unavailable_all' | 'not_answered' | 'not_scheduled'
+
+export type LeftOutPerson = { id: number; name: string; group: LeftOutGroup }
+
+/** Rascunho da escala, pela chegada. source null = nunca foi gerado. leftOut: ativos fora, em ordem alfabética. */
+export type ScheduleDraft = { events: DraftEvent[]; source: DraftSource | null; leftOut: LeftOutPerson[] }
 
 export type BuildError = { message: string; ruleId: number | null; eventId: number | null; personIds: number[] }
 

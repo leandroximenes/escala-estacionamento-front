@@ -227,6 +227,12 @@
   font-weight: 600;
 }
 
+.wiz-chip-out {
+  border-color: rgb(15 23 42 / 0.15);
+  background: var(--surface);
+  color: var(--muted);
+}
+
 .wiz-chip abbr {
   text-decoration: none;
 }
