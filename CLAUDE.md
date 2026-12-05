@@ -40,6 +40,8 @@ Os nomes da primeira coluna são os que usamos na conversa para falar de cada te
 | **Revisão de proposta** | `/pendencias/propostas/:id` | `ProposalReviewPage` | admin | Proposta de um voluntário: texto com menções `@`, "Apenas para a próxima escala" (marcado), "Aprovar" e "Arquivar" (com confirmação); ao terminar, volta para `/pendencias` |
 | **Regras da escala** | `/regras` | `RulesPage` | admin | Seções numeradas "Apenas para a próxima escala" (em destaque, só se houver) e "Regras gerais", com menções em destaque e "alterada em … por …"; "Desativadas" recolhida. "+ Adicionar regra" e "Editar" abrem o Formulário de regra |
 | **Formulário de regra** (criar/editar) | `/regras/nova`, `/regras/:id/editar` | `RuleFormPage` | admin | Texto com menções `@` (popup de pessoas acima do texto), contador N/1000, "Apenas para a próxima escala" e as pessoas citadas; ao salvar, volta para `/regras` |
+| **Gerar escala** | `/escala` | `ScheduleListPage` | admin | Item "Gerar escala" (✨) do menu: formulários do mais recente para o mais antigo; tocar abre o Chat da escala |
+| **Chat da escala** | `/escala/:monthId` | `ScheduleChatPage` | admin | Conversa com a IA: rascunho recolhível no alto ("N eventos · N pessoas", times com quem coordena), mensagens com o texto chegando aos poucos e a linha do que a IA está fazendo, campo fixo no rodapé, custo da conversa e "Nova conversa" (com confirmação) |
 | **Volta do login** | `/login/callback` | `LoginCallbackPage` | — | Recebe a volta do Google; sem interface própria |
 | **Status** | `/status` | `StatusPage` | qualquer um | Status da API e do banco (sem link: só digitando a URL) |
 
