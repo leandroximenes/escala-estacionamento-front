@@ -696,11 +696,13 @@ function ResultStep({
 /**
  * Grupos de quem ficou fora, na ordem em que interessam ao admin. Quem não
  * foi escalado e quem não pôde em nenhum evento ficam juntos: o app ainda não
- * sabe o motivo de cada um (folga, indisponível, dispensado por regra).
+ * sabe o motivo de cada um (folga, indisponível, regra). Os dispensados pelo
+ * admin vêm por último.
  */
 const LEFT_OUT_GROUPS: { groups: LeftOutGroup[]; title?: string }[] = [
   { groups: ["not_scheduled", "unavailable_all"] }, // sem subtítulo: é o "Fora da escala" da seção
   { groups: ["not_answered"], title: "Não responderam" },
+  { groups: ["excused"], title: "Dispensados" },
 ];
 
 function LeftOut({ people }: { people: LeftOutPerson[] }) {

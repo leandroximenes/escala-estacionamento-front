@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ApiError, listUsers, type User } from '../api/client'
+import { ApiError, listUsers, type Status, type User } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import Avatar from '../components/Avatar'
 import PageHeader from '../components/PageHeader'
 import { whatsappLink } from '../components/whatsapp'
 import './AdminPage.css'
+
+const STATUS_LABEL: Record<Status, string> = { active: 'Ativo', excused: 'Dispensado', inactive: 'Inativo' }
 
 function AdminPage() {
   const { state } = useAuth()
@@ -47,8 +49,8 @@ function AdminPage() {
                 <span
                   className={`admin-status admin-status-${u.status}`}
                   role="img"
-                  aria-label={u.status === 'active' ? 'Ativo' : 'Inativo'}
-                  title={u.status === 'active' ? 'Ativo' : 'Inativo'}
+                  aria-label={STATUS_LABEL[u.status]}
+                  title={STATUS_LABEL[u.status]}
                 />
                 <Avatar user={u} size={44} />
                 <div className="admin-user-text">

@@ -133,12 +133,3 @@
   color: var(--primary);
   font-weight: 600;
 }
-
-/* Link do pedido: discreto, para o recurso ser usado de vez em quando. */
-.avail-request-link {
-  align-self: flex-start;
-  padding: 0;
-  font-weight: 400;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}

@@ -32,8 +32,6 @@ type Props = {
   rows?: number
   /** Mostra a lista "Pessoas citadas" abaixo do campo. */
   showMentioned?: boolean
-  /** Quem está usando o campo: mostra "Citar a mim" enquanto não estiver citado. */
-  self?: MentionPerson
 }
 
 /**
@@ -54,7 +52,6 @@ function MentionTextarea({
   autoFocus = false,
   rows = 5,
   showMentioned = false,
-  self,
 }: Props) {
   const textId = useId()
   const counterId = useId()
@@ -150,20 +147,6 @@ function MentionTextarea({
     pendingCaret.current = query.start + insert.length
   }
 
-  // "Citar a mim": insere a menção ao próprio usuário no cursor, com espaço
-  // antes se estiver colada numa palavra.
-  const citeSelf = () => {
-    if (!self) return
-    const pos = Math.min(caret, text.length)
-    const before = text.slice(0, pos)
-    const insert = `${before && !/\s$/.test(before) ? ' ' : ''}@${self.name} `
-    update(before + insert + text.slice(pos), [...choices, { id: self.id, name: self.name }])
-    setCaret(pos + insert.length)
-    setTyping(false)
-    pendingCaret.current = pos + insert.length
-  }
-  const selfCited = !!self && mentioned.some((c) => c.id === self.id)
-
   // Cursor movido sem digitar (toque, seta, seleção): atualiza e fecha a lista.
   const syncCaret = () => {
     const pos = textarea.current?.selectionStart ?? text.length
@@ -200,23 +183,7 @@ function MentionTextarea({
           }}
         />
         <div className="rule-editor-help">
-          <span className="sched-muted">
-            Digite @ para citar uma pessoa.
-            {self && !selfCited && (
-              <>
-                {' '}
-                <button
-                  type="button"
-                  className="rule-cite-self"
-                  // Não tira o foco do texto (nem fecha o teclado do celular).
-                  onPointerDown={(e) => e.preventDefault()}
-                  onClick={citeSelf}
-                >
-                  Citar a mim
-                </button>
-              </>
-            )}
-          </span>
+          <span className="sched-muted">Digite @ para citar uma pessoa.</span>
           <span id={counterId} className={length > RULE_MAX_LENGTH ? 'rule-counter rule-counter-over' : 'rule-counter'}>
             {length}/{RULE_MAX_LENGTH}
           </span>

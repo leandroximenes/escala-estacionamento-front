@@ -36,26 +36,3 @@
   color: var(--muted);
   text-align: center;
 }
-
-/* Regras propostas: cada proposta é um botão que abre a revisão. */
-.pending-proposal {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0.75rem 1rem;
-  border: 0;
-  border-radius: 0.75rem;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  box-shadow: 0 1px 3px rgb(15 23 42 / 0.1);
-  cursor: pointer;
-}
-
-.pending-proposal-meta {
-  color: var(--muted);
-  font-size: 0.8125rem;
-}

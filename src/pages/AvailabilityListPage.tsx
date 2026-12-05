@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { listAvailability, type AvailabilitySummary } from '../api/client'
+import { useAuth } from '../auth/AuthContext'
+import { EXCUSED_MESSAGE } from '../components/excused'
 import PageHeader from '../components/PageHeader'
 import Toast from '../components/Toast'
 import { dayMonth, monthTitle } from '../components/scheduleFormat'
@@ -31,8 +33,12 @@ function AvailabilityListPage() {
   const [forms, setForms] = useState<AvailabilitySummary[] | null>(null)
   const [loadError, setLoadError] = useState(false)
   const saved = (location.state as AvailabilitySavedState | null)?.saved
+  const { state: auth } = useAuth()
+  // O dispensado da escala não recebe formulários: nem chama a API.
+  const excused = auth.status === 'authenticated' && auth.user.status === 'excused'
 
   useEffect(() => {
+    if (excused) return
     const ctrl = new AbortController()
     listAvailability(ctrl.signal)
       .then(setForms)
@@ -40,7 +46,7 @@ function AvailabilityListPage() {
         if (!ctrl.signal.aborted) setLoadError(true)
       })
     return () => ctrl.abort()
-  }, [])
+  }, [excused])
 
   // Estável, para o Toast não reiniciar o tempo de fechar a cada render.
   // Limpa o state da navegação: voltar a esta tela não repete o aviso.
@@ -52,12 +58,17 @@ function AvailabilityListPage() {
 
       {saved && <Toast kind="ok" text={`Resposta de ${saved} enviada.`} onClose={closeToast} autoCloseMs={4000} />}
 
+      {excused && (
+        <p className="avail-notice" role="status">
+          {EXCUSED_MESSAGE}
+        </p>
+      )}
       {loadError && (
         <p className="sched-error" role="alert">
           Não foi possível carregar os formulários. Tente de novo.
         </p>
       )}
-      {!forms && !loadError && <p className="sched-muted">Carregando…</p>}
+      {!forms && !loadError && !excused && <p className="sched-muted">Carregando…</p>}
       {forms?.length === 0 && <p className="sched-muted">Ainda não há formulários.</p>}
 
       {forms && forms.length > 0 && (
