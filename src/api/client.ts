@@ -441,6 +441,103 @@ export async function getPeople(signal?: AbortSignal): Promise<MentionPerson[]> 
   return res.people
 }
 
+// --- Gerar escala: passo a passo (só admin) ---
+
+/** Usuário ativo sem resposta ao formulário (inclui cadastro incompleto). */
+export type NotAnsweredUser = { id: number; name: string; pictureUrl: string | null }
+
+/** Página 1: quem não respondeu, em ordem alfabética. */
+export async function getNotAnswered(monthId: number, signal?: AbortSignal): Promise<NotAnsweredUser[]> {
+  const res = await apiFetch<{ people: NotAnsweredUser[] }>(`/api/admin/schedule/${monthId}/pending`, { signal })
+  return res.people
+}
+
+/** Grava "não posso" em todos os eventos para quem não respondeu (409 already_answered se já respondeu). */
+export function markUnavailable(monthId: number, userId: number): Promise<void> {
+  return apiFetch<void>(`/api/admin/schedule/${monthId}/pending/${userId}/unavailable`, { method: 'POST' })
+}
+
+/** Página 2: evento com quantos podem e quantos desses podem coordenar. */
+export type EventAvailability = ScheduleEvent & { available: number; canCoordinate: number }
+
+export async function getEventAvailability(monthId: number, signal?: AbortSignal): Promise<EventAvailability[]> {
+  const res = await apiFetch<{ events: EventAvailability[] }>(`/api/admin/schedule/${monthId}/availability`, { signal })
+  return res.events
+}
+
+export type AlgorithmKind = 'base' | 'complement'
+export type AlgorithmStatus = 'generating' | 'failed' | 'active' | 'retired'
+
+/** Uma versão do algoritmo. source só vem na lista de versões. */
+export type AlgorithmVersion = {
+  id: number
+  kind: AlgorithmKind
+  status: AlgorithmStatus
+  signature: string
+  baseId: number | null
+  rules: { id: number; text: string }[]
+  reason: string
+  failure: string | null
+  promptVersion: string
+  model: string
+  createdBy: Person
+  createdAt: string
+  finishedAt: string | null
+  source?: string
+}
+
+/** Versão para a assinatura das regras atuais; version null = nunca gerada. */
+export type VersionState = { signature: string; version: AlgorithmVersion | null }
+
+/** A única ação da página 3. */
+export type AlgorithmAction = 'generate_base' | 'generate_complement' | 'generating' | 'ready'
+
+export type AlgorithmState = {
+  action: AlgorithmAction
+  aiConfigured: boolean
+  generalRules: Rule[]
+  temporaryRules: Rule[]
+  base: VersionState
+  complement: VersionState | null // null = sem regras temporárias
+  running: AlgorithmVersion | null
+}
+
+/** Página 3: regras × algoritmo. */
+export function getAlgorithmState(signal?: AbortSignal): Promise<AlgorithmState> {
+  return apiFetch<AlgorithmState>('/api/admin/algorithm', { signal })
+}
+
+/** Começa a gerar o que falta (roda em segundo plano). Erros: 409 generation_running / nothing_to_generate, 503 ai_not_configured. */
+export function generateAlgorithm(monthId: number): Promise<AlgorithmState> {
+  return apiFetch<AlgorithmState>(`/api/admin/schedule/${monthId}/algorithm`, { method: 'POST' })
+}
+
+/** Evento do formulário com o time do rascunho. coordinatorId: null = ninguém coordena. */
+export type DraftEvent = ScheduleEvent & { people: Person[]; coordinatorId: number | null }
+
+export type DraftSource = { baseId: number; complementId: number | null; generatedBy: Person; generatedAt: string }
+
+/** Grupo de quem ficou fora: "não posso" em tudo, não respondeu, ou podia e não foi escalado. */
+export type LeftOutGroup = 'unavailable_all' | 'not_answered' | 'not_scheduled'
+
+export type LeftOutPerson = { id: number; name: string; group: LeftOutGroup }
+
+/** Rascunho da escala, pela chegada. source null = nunca foi gerado. leftOut: ativos fora, em ordem alfabética. */
+export type ScheduleDraft = { events: DraftEvent[]; source: DraftSource | null; leftOut: LeftOutPerson[] }
+
+export type BuildError = { message: string; ruleId: number | null; eventId: number | null; personIds: number[] }
+
+export type BuildResult = { ok: boolean; errors: BuildError[]; draft: ScheduleDraft }
+
+/** Página 4: roda o algoritmo (sem gastar tokens). Erro: 409 algorithm_not_ready. */
+export function buildSchedule(monthId: number): Promise<BuildResult> {
+  return apiFetch<BuildResult>(`/api/admin/schedule/${monthId}/build`, { method: 'POST' })
+}
+
+export function getScheduleDraft(monthId: number, signal?: AbortSignal): Promise<ScheduleDraft> {
+  return apiFetch<ScheduleDraft>(`/api/admin/schedule/${monthId}/draft`, { signal })
+}
+
 /** Encerra a sessão no backend. O token local é apagado mesmo se a chamada falhar. */
 export async function logout(): Promise<void> {
   try {
