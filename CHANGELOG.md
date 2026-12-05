@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.12.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.11.0...v1.12.0) (2026-12-05)
+
+### Features
+
+* **api:** adjusted rule to give preference to youngs in the scale. ([3afa53f](https://github.com/leandroximenes/escala-estacionamento-front/commit/3afa53fef02d8a610b47e0ebde63b5b4a1fdb554))
+* **claude:** Add new sections for "Gerar escala" and "Chat da escala" in CLAUDE.md, detailing their functionalities and navigation paths for admin users. ([52ab794](https://github.com/leandroximenes/escala-estacionamento-front/commit/52ab7944f11a7601a720b9b929cf13ccb7e4d179))
+* **claude:** Update CLAUDE.md to replace "Chat da escala" with "Passo a passo da escala", detailing the new step-by-step process for generating schedules and managing responses for admin users. ([0af74c5](https://github.com/leandroximenes/escala-estacionamento-front/commit/0af74c5cb4b1dccb9c605707402d77f34d4143c3))
+* **mention:** Add "Citar a mim" functionality in MentionTextarea for self-mentioning and update AvailabilityFormPage to require mentions in requests. ([80b1b4b](https://github.com/leandroximenes/escala-estacionamento-front/commit/80b1b4b491258ad652d90632102acd58c4cb8782))
+* **schedule:** Add ScheduleChatPage and ScheduleListPage for managing schedule drafts and conversations with AI; update App and HomePage for navigation. ([ab25cb7](https://github.com/leandroximenes/escala-estacionamento-front/commit/ab25cb7f391ec74ca5642b14cb89ece645759533))
+* **schedule:** Enhance team display in ScheduleWizardPage with new chip styling for better visibility of coordinators and team members. ([e72f6d9](https://github.com/leandroximenes/escala-estacionamento-front/commit/e72f6d90f5d82a19bad90555ed6c4c07b6513192))
+* **schedule:** Implement event grouping by day in ScheduleWizardPage, enhancing the display of draft events with improved styling and structure for better readability. ([1823658](https://github.com/leandroximenes/escala-estacionamento-front/commit/18236585cab424d1bd9cfa7aadd8ce0b72619a06))
+* **schedule:** Replace ScheduleChatPage with ScheduleWizardPage for a step-by-step schedule generation process; update App and ScheduleListPage for navigation adjustments and remove obsolete styles. ([1249700](https://github.com/leandroximenes/escala-estacionamento-front/commit/124970041171fe7b9dcb5c045d4b1106d71ddd5e))
+* **schedule:** Update ScheduleWizardPage to handle navigation state without URL parameters, improving user experience by resuming from the last completed step. ([3ceac9e](https://github.com/leandroximenes/escala-estacionamento-front/commit/3ceac9e29f94ee652f5cb1e04ea7a4b9545fac21))
+
 ## [1.11.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.10.0...v1.11.0) (2026-12-04)
 
 ### Features
