@@ -1,40 +1,26 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { ApiError, getPending, type PendingList } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import Avatar from '../components/Avatar'
 import PageHeader from '../components/PageHeader'
-import RuleText from '../components/RuleText'
-import Toast from '../components/Toast'
 import { dayMonth, monthTitle } from '../components/scheduleFormat'
 import { pendingReminder, signupReminder, whatsappLink } from '../components/whatsapp'
 import './AdminPage.css'
 import './MonthsPage.css'
 import './PendingPage.css'
-import type { ReviewOutcome, ReviewOutcomeState } from './ProposalReviewPage'
-
-const OUTCOME_TEXT: Record<ReviewOutcome, string> = {
-  approved: 'Regra aprovada.',
-  archived: 'Proposta arquivada.',
-  already_decided: 'Esta proposta já foi decidida.',
-}
 
 /**
- * /pendencias (só admin): quem ainda não respondeu os formulários em votação,
- * as regras propostas pelos voluntários e quem ainda não finalizou o cadastro.
+ * /pendencias (só admin): quem ainda não respondeu os formulários em votação
+ * e quem ainda não finalizou o cadastro.
  */
 function PendingPage() {
   const { state } = useAuth()
   const navigate = useNavigate()
   const me = state.status === 'authenticated' ? state.user : null
 
-  const location = useLocation()
   const [data, setData] = useState<PendingList | null>(null)
   const [loadError, setLoadError] = useState(false)
-  // Volta da revisão de uma proposta: mostra o aviso uma vez.
-  const outcome = (location.state as ReviewOutcomeState | null)?.outcome
-  // Limpa o state da navegação: voltar a esta tela não repete o aviso.
-  const closeOutcome = useCallback(() => navigate('.', { replace: true, state: null }), [navigate])
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -49,7 +35,6 @@ function PendingPage() {
 
   const months = data?.months
   const incomplete = data?.incompleteProfiles ?? []
-  const proposals = data?.ruleProposals
 
   return (
     <main className="admin">
@@ -111,33 +96,6 @@ function PendingPage() {
         </section>
       ))}
 
-      {proposals && (
-        <section className="pending-month" aria-labelledby="pending-proposals">
-          <h2 id="pending-proposals" className="pending-title">
-            Regras propostas
-          </h2>
-          {proposals.length === 0 ? (
-            <p className="pending-subtitle">Sem proposta de regras pelos voluntários</p>
-          ) : (
-            <>
-              <p className="pending-subtitle">Toque numa proposta para aprovar ou arquivar.</p>
-              <ul className="admin-list">
-                {proposals.map((p) => (
-                  <li key={p.id}>
-                    <button type="button" className="pending-proposal" onClick={() => navigate(`/pendencias/propostas/${p.id}`)}>
-                      <RuleText text={p.text} mentions={p.mentions} />
-                      <span className="pending-proposal-meta">
-                        {p.proposedBy.name} · {monthTitle(p.month.year, p.month.month)}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
-      )}
-
       {incomplete.length > 0 && (
         <section className="pending-month" aria-labelledby="pending-signup">
           <h2 id="pending-signup" className="pending-title">
@@ -176,14 +134,6 @@ function PendingPage() {
             })}
           </ul>
         </section>
-      )}
-      {outcome && (
-        <Toast
-          kind={outcome === 'already_decided' ? 'error' : 'ok'}
-          text={OUTCOME_TEXT[outcome]}
-          onClose={closeOutcome}
-          autoCloseMs={4000}
-        />
       )}
     </main>
   )

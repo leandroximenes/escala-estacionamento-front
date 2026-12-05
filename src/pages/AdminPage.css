@@ -52,6 +52,10 @@
   background: var(--ok);
 }
 
+.admin-status-excused {
+  background: #eab308; /* amarelo: dispensado da escala */
+}
+
 .admin-status-inactive {
   background: #94a3b8;
 }

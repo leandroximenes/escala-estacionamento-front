@@ -73,3 +73,10 @@ export function defaultVoting(year: number, month: number) {
 export function splitDateTime(value: string) {
   return { date: value.slice(0, 10), time: value.slice(11, 16) }
 }
+
+/** Data local do aparelho (YYYY-MM-DD) de um instante RFC 3339: 22h de Brasília continua no mesmo dia. */
+export function localDate(instant: string): string {
+  const d = new Date(instant)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}

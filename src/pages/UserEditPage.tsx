@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
-import { ApiError, listUsers, updateUserAccess, type AccessInput, type Role, type User } from '../api/client'
+import {
+  ApiError,
+  listUsers,
+  updateUserAccess,
+  type AccessInput,
+  type PreferredTeam,
+  type Role,
+  type User,
+} from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import Avatar from '../components/Avatar'
 import ConfirmDialog from '../components/ConfirmDialog'
@@ -9,7 +17,10 @@ import Switch from '../components/Switch'
 import Toast from '../components/Toast'
 import './UserEditPage.css'
 
-/** /equipe/:id: papel, acesso ao app e "pode coordenar" de um usuário. Cada alteração grava na hora. */
+/**
+ * /equipe/:id: papel, acesso ao app, "na escala" (dispensa), "pode coordenar" e
+ * preferência de time de um usuário. Cada alteração grava na hora.
+ */
 function UserEditPage() {
   const { id } = useParams()
   const userId = Number(id)
@@ -22,6 +33,9 @@ function UserEditPage() {
   const accessHintId = useId()
   const coordinateId = useId()
   const coordinateHintId = useId()
+  const scheduleId = useId()
+  const scheduleHintId = useId()
+  const teamId = useId()
 
   // undefined = carregando; null = não encontrado
   const [user, setUser] = useState<User | null | undefined>(undefined)
@@ -110,17 +124,37 @@ function UserEditPage() {
               <div className="user-edit-field-text">
                 <span id={accessId}>Acesso ao app</span>
                 <span id={accessHintId} className="user-edit-hint">
-                  {user.status === 'active' ? 'Ativo: pode entrar no app' : 'Inativo: não consegue entrar no app'}
+                  {user.status === 'inactive' ? 'Inativo: não consegue entrar no app' : 'Ativo: pode entrar no app'}
                 </span>
               </div>
               <Switch
-                checked={user.status === 'active'}
+                checked={user.status !== 'inactive'}
                 onChange={toggleAccess}
                 labelledBy={accessId}
                 describedBy={accessHintId}
                 disabled={saving}
               />
             </div>
+
+            {user.status !== 'inactive' && (
+              <div className="user-edit-field user-edit-field-row">
+                <div className="user-edit-field-text">
+                  <span id={scheduleId}>Na escala</span>
+                  <span id={scheduleHintId} className="user-edit-hint">
+                    {user.status === 'excused'
+                      ? 'Desligado: dispensado, não recebe o formulário e não é escalado'
+                      : 'Recebe o formulário e pode ser escalado'}
+                  </span>
+                </div>
+                <Switch
+                  checked={user.status === 'active'}
+                  onChange={(on) => void save({ status: on ? 'active' : 'excused' })}
+                  labelledBy={scheduleId}
+                  describedBy={scheduleHintId}
+                  disabled={saving}
+                />
+              </div>
+            )}
 
             <div className="user-edit-field user-edit-field-row">
               <div className="user-edit-field-text">
@@ -136,6 +170,20 @@ function UserEditPage() {
                 describedBy={coordinateHintId}
                 disabled={saving}
               />
+            </div>
+
+            <div className="user-edit-field">
+              <label htmlFor={teamId}>Preferência de time</label>
+              <select
+                id={teamId}
+                value={user.preferredTeam}
+                disabled={saving}
+                onChange={(e) => void save({ preferredTeam: Number(e.target.value) as PreferredTeam })}
+              >
+                <option value={0}>Sem preferência</option>
+                <option value={1}>1º time</option>
+                <option value={2}>2º time</option>
+              </select>
             </div>
           </section>
 

@@ -3,45 +3,21 @@ import { useNavigate, useParams } from 'react-router'
 import {
   ApiError,
   getAvailability,
-  getPeople,
   saveAvailability,
   type AvailabilityForm,
   type FieldErrors,
-  type MentionPerson,
   type Question,
-  type RuleTextError,
 } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
-import ConfirmDialog from '../components/ConfirmDialog'
-import MentionTextarea from '../components/MentionTextarea'
 import PageHeader from '../components/PageHeader'
-import RuleText from '../components/RuleText'
-import { RULE_MAX_LENGTH, RULE_TEXT_ERRORS, ruleLength } from '../components/ruleMentions'
 import { availabilityRows, type AvailabilityRow } from '../components/availabilityRows'
 import { dayMonth, monthTitle } from '../components/scheduleFormat'
+import { EXCUSED_MESSAGE } from '../components/excused'
 import type { AvailabilitySavedState } from './AvailabilityListPage'
 import './MonthsPage.css'
 import './AvailabilityPage.css'
 
 const ALL_QUESTION = 'Pode servir em todos os eventos do mês?'
-
-// Na tela do voluntário a proposta de regra se chama "pedido"; na API continua `ruleProposal`.
-const REQUEST_LINK = 'Tem algum pedido para a escala deste mês?'
-const REQUEST_LABEL = 'Pedido para o coordenador'
-const REQUEST_PLACEHOLDER = 'Algo pontual para este mês.\nEx.: Servir junto com @Fred'
-const REQUEST_SENT = 'Seu pedido foi enviado ao coordenador.'
-// O pedido precisa citar alguém: sem menção, a regra aprovada fica sem ligação com uma pessoa.
-const REQUEST_MENTION_REQUIRED = 'Cite pelo menos uma pessoa com @, inclusive você, se o pedido for seu.'
-// Pop-up antes de abrir o campo: o recurso existe, mas é para usar de vez em quando.
-const REQUEST_DIALOG = {
-  title: 'Antes de fazer um pedido 💛',
-  message: [
-    'Pedidos são bem-vindos quando o mês traz algo especial, como escolher um período em um dia específico.',
-    'Mas cada pedido é mais uma peça no quebra-cabeça da escala, e quem acaba cobrindo a diferença costuma ser outro amigo do time. Por isso, guarde os pedidos para quando forem realmente importantes.',
-  ],
-  cancel: 'Agora não',
-  confirm: 'Fazer um pedido',
-}
 
 const MESSAGES = {
   availableAll: 'Responda se pode servir em todos os eventos.',
@@ -63,11 +39,8 @@ function validate(
   availableAll: boolean | null,
   unavailable: Set<number>,
   answers: Record<number, string>,
-  proposal: string,
 ): FieldErrors {
   const errs: FieldErrors = {}
-  if (ruleLength(proposal) > RULE_MAX_LENGTH) errs.ruleProposal = 'too_long'
-  else if (proposal.trim() && !/@\[\d+\]/.test(proposal)) errs.ruleProposal = 'mention_required'
   if (availableAll === null) errs.availableAll = 'required'
   if (availableAll === false && unavailable.size === 0) errs.unavailableEventIds = 'required'
   for (const q of form.questions) {
@@ -88,7 +61,8 @@ function AvailabilityFormPage() {
   const navigate = useNavigate()
   const formId = useId()
   const { state: auth } = useAuth()
-  const userId = auth.status === 'authenticated' ? auth.user.id : null
+  // O dispensado da escala não recebe o formulário: nem chama a API.
+  const excused = auth.status === 'authenticated' && auth.user.status === 'excused'
 
   // undefined = carregando; null = não encontrado
   const [form, setForm] = useState<AvailabilityForm | null | undefined>(undefined)
@@ -102,32 +76,12 @@ function AvailabilityFormPage() {
   const [errors, setErrors] = useState<FieldErrors>({})
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
-  // Proposta de regra, já no formato gravado (`@[id]`); "" = sem proposta.
-  const [proposal, setProposal] = useState('')
-  // Campo do pedido visível? Começa aberto só quando já há pedido aguardando decisão.
-  const [requestOpen, setRequestOpen] = useState(false)
-  // Aberto pelo pop-up (e não por já existir pedido): leva o cursor para o campo.
-  const [requestFocus, setRequestFocus] = useState(false)
-  const [requestDialog, setRequestDialog] = useState(false)
-  // Pessoas para as menções da proposta. Se não carregar, o campo funciona sem a lista.
-  const [people, setPeople] = useState<MentionPerson[]>([])
-
   useEffect(() => {
-    const ctrl = new AbortController()
-    getPeople(ctrl.signal)
-      .then(setPeople)
-      .catch(() => {})
-    return () => ctrl.abort()
-  }, [])
-
-  useEffect(() => {
+    if (excused) return
     const ctrl = new AbortController()
     getAvailability(monthId, ctrl.signal)
       .then((f) => {
         setForm(f)
-        setProposal(f.ruleProposal?.text ?? '')
-        setRequestOpen(!!f.ruleProposal && !f.ruleProposal.locked)
-        setRequestFocus(false)
         // Preenche com a resposta já gravada (se houver).
         setAvailableAll(f.response?.availableAll ?? null)
         setUnavailable(new Set(f.response?.unavailableEventIds ?? []))
@@ -138,7 +92,7 @@ function AvailabilityFormPage() {
         if (!ctrl.signal.aborted) setLoadError(true)
       })
     return () => ctrl.abort()
-  }, [monthId, reload])
+  }, [monthId, reload, excused])
 
   const rows = useMemo(() => (form ? availabilityRows(form.events) : []), [form])
 
@@ -167,7 +121,7 @@ function AvailabilityFormPage() {
     e.preventDefault()
     if (!form) return
     setSaveError(null)
-    const local = validate(form, availableAll, unavailable, answers, proposal)
+    const local = validate(form, availableAll, unavailable, answers)
     if (Object.keys(local).length > 0) return setErrors(local)
 
     setSaving(true)
@@ -177,8 +131,6 @@ function AvailabilityFormPage() {
         // Só os eventos que ainda são deste mês (e nenhum com "Sim").
         unavailableEventIds: availableAll ? [] : form.events.filter((ev) => unavailable.has(ev.id)).map((ev) => ev.id),
         answers: form.questions.map((q) => ({ questionId: q.id, value: answers[q.id] ?? '' })),
-        // Depois da decisão do coordenador o campo some; não envia nada.
-        ...(form.ruleProposal?.locked ? {} : { ruleProposal: proposal.trim() }),
       })
       const state: AvailabilitySavedState = { saved: monthTitle(form.year, form.month) }
       navigate('/disponibilidade', { state })
@@ -198,6 +150,17 @@ function AvailabilityFormPage() {
   }
 
   const title = form ? monthTitle(form.year, form.month) : 'Formulário'
+
+  if (excused) {
+    return (
+      <main className="sched">
+        <PageHeader title={title} backTo="/disponibilidade" />
+        <p className="avail-notice" role="status">
+          {EXCUSED_MESSAGE}
+        </p>
+      </main>
+    )
+  }
 
   return (
     <main className="sched">
@@ -328,59 +291,6 @@ function AvailabilityFormPage() {
             </fieldset>
           )}
 
-          <div className="avail-group avail-proposal">
-            {form.ruleProposal?.locked ? (
-              <>
-                <span className="avail-question">{REQUEST_LABEL}</span>
-                <p className="sched-muted">{REQUEST_SENT}</p>
-              </>
-            ) : !requestOpen ? (
-              <button type="button" className="button-link avail-request-link" onClick={() => setRequestDialog(true)}>
-                {REQUEST_LINK}
-              </button>
-            ) : (
-              // key: recria o campo com o texto gravado quando o formulário recarrega.
-              <MentionTextarea
-                key={`${form.monthId}-${reload}`}
-                label={REQUEST_LABEL}
-                placeholder={REQUEST_PLACEHOLDER}
-                people={people}
-                initialText={form.ruleProposal?.text ?? ''}
-                initialMentions={form.ruleProposal?.mentions}
-                onChange={(stored) => {
-                  setProposal(stored)
-                  setErrors(({ ruleProposal: _drop, ...rest }) => rest)
-                }}
-                error={
-                  errors.ruleProposal === 'mention_required'
-                    ? REQUEST_MENTION_REQUIRED
-                    : errors.ruleProposal
-                      ? (RULE_TEXT_ERRORS[errors.ruleProposal as RuleTextError] ?? 'Revise o pedido.')
-                      : null
-                }
-                rows={2}
-                autoFocus={requestFocus}
-                self={people.find((p) => p.id === userId)}
-                showMentioned
-              />
-            )}
-          </div>
-
-          <ConfirmDialog
-            open={requestDialog}
-            title={REQUEST_DIALOG.title}
-            message={REQUEST_DIALOG.message}
-            cancelLabel={REQUEST_DIALOG.cancel}
-            confirmLabel={REQUEST_DIALOG.confirm}
-            emphasis="cancel"
-            onCancel={() => setRequestDialog(false)}
-            onConfirm={() => {
-              setRequestDialog(false)
-              setRequestFocus(true)
-              setRequestOpen(true)
-            }}
-          />
-
           <div className="sched-actions">
             <button type="submit" className="button-primary" disabled={saving}>
               {saving ? 'Enviando…' : form.response ? 'Salvar alteração' : 'Enviar'}
@@ -428,17 +338,6 @@ function ReadOnlyView({ form, rows }: { form: AvailabilityForm; rows: Availabili
             <p className="sched-muted">Você não respondeu este formulário.</p>
           ) : (
             <p>{r.availableAll ? 'Pode servir em todos os eventos.' : 'Não pode em alguns eventos (marcados abaixo).'}</p>
-          )}
-        </section>
-      )}
-
-      {form.ruleProposal && (
-        <section className="sched-section">
-          <h3>Seu pedido</h3>
-          {form.ruleProposal.locked || form.ruleProposal.text === null ? (
-            <p className="sched-muted">{REQUEST_SENT}</p>
-          ) : (
-            <RuleText text={form.ruleProposal.text} mentions={form.ruleProposal.mentions} />
           )}
         </section>
       )}

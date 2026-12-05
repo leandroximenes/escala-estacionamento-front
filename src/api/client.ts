@@ -10,7 +10,10 @@ export type Health = {
 }
 
 export type Role = 'volunteer' | 'admin'
-export type Status = 'active' | 'inactive'
+/** excused = dispensado: entra no app, mas não recebe o formulário nem é escalado. */
+export type Status = 'active' | 'excused' | 'inactive'
+/** Time de domingo preferido: 0 sem preferência, 1 (1º time) ou 2 (2º time). */
+export type PreferredTeam = 0 | 1 | 2
 export type Sex = 'male' | 'female'
 
 /**
@@ -27,6 +30,7 @@ export type User = {
   whatsapp: string | null // +55DDNNNNNNNNN, único entre os usuários
   sex: Sex | null
   canCoordinate: boolean // pode coordenar um time (marcado pelo admin)
+  preferredTeam: PreferredTeam // só o admin altera
   hasLogin: boolean
   profileComplete: boolean
   role: Role
@@ -53,8 +57,8 @@ export type RosterMatch = {
   sex: Sex | null
 }
 
-/** Alteração de papel, situação e/ou "pode coordenar" (PATCH /api/admin/users/{id}). */
-export type AccessInput = { role?: Role; status?: Status; canCoordinate?: boolean }
+/** Alteração de papel, situação, "pode coordenar" e/ou preferência de time (PATCH /api/admin/users/{id}). */
+export type AccessInput = { role?: Role; status?: Status; canCoordinate?: boolean; preferredTeam?: PreferredTeam }
 
 // --- Meses da escala (só admin) ---
 
@@ -141,21 +145,12 @@ export type AvailabilityForm = {
   events: ScheduleEvent[] // pela chegada
   questions: Question[]
   response: AvailabilityResponse | null // null = ainda não respondeu
-  ruleProposal: MyRuleProposal | null // null = não propôs regra neste mês
 }
-
-/**
- * Proposta de regra do próprio usuário no mês. `locked`: o admin já decidiu
- * (aprovou ou arquivou, sem dizer qual) e `text` vem null.
- */
-export type MyRuleProposal = { locked: boolean; text: string | null; mentions: Person[] }
 
 export type AvailabilityInput = {
   availableAll: boolean
   unavailableEventIds: number[]
   answers: AvailabilityAnswer[]
-  /** Proposta de regra com `@[id]`. Ausente = mantém; "" = retira; texto = cria ou troca. */
-  ruleProposal?: string
 }
 
 // --- Erros ---
@@ -359,21 +354,9 @@ export function saveAvailability(monthId: number, input: AvailabilityInput): Pro
   return apiFetch<AvailabilityForm>(`/api/availability/${monthId}`, { method: 'PUT', body: input })
 }
 
-/** Proposta de regra de um voluntário, aguardando aprovação do coordenador (só admin). */
-export type PendingRuleProposal = {
-  id: number
-  text: string // com `@[id]`
-  mentions: Person[]
-  nextScheduleOnly: boolean
-  proposedBy: MentionPerson
-  month: { id: number; year: number; month: number }
-  updatedAt: string
-}
-
 export type PendingList = {
   months: PendingMonth[]
   incompleteProfiles: IncompleteProfile[] // ordem alfabética
-  ruleProposals: PendingRuleProposal[] // da mais antiga para a mais nova
 }
 
 /** Formulários com votação aberta hoje, quem não respondeu e quem não finalizou o cadastro. Só admin. */
@@ -422,16 +405,6 @@ export function updateRule(id: number, input: RuleInput): Promise<Rule> {
 /** Desativa ou reativa. Regras nunca são apagadas. */
 export function setRuleActive(id: number, active: boolean): Promise<Rule> {
   return apiFetch<Rule>(`/api/admin/rules/${id}`, { method: 'PATCH', body: { active } })
-}
-
-/** Aprova a proposta, com o texto e o tipo escolhidos pelo admin. 409 already_decided se já foi decidida. */
-export function approveRuleProposal(id: number, input: RuleInput): Promise<Rule> {
-  return apiFetch<Rule>(`/api/admin/rule-proposals/${id}/approve`, { method: 'POST', body: input })
-}
-
-/** Arquiva (recusa) a proposta. Ela fica guardada. 409 already_decided se já foi decidida. */
-export function archiveRuleProposal(id: number): Promise<{ id: number; status: 'archived' }> {
-  return apiFetch(`/api/admin/rule-proposals/${id}/archive`, { method: 'POST' })
 }
 
 // --- Pessoas para menções (qualquer usuário logado) ---
@@ -494,7 +467,8 @@ export type AlgorithmVersion = {
 export type VersionState = { signature: string; version: AlgorithmVersion | null }
 
 /** A única ação da página 3. */
-export type AlgorithmAction = 'generate_base' | 'generate_complement' | 'generating' | 'ready'
+/** built: o formulário tem a escala montada e fica com as versões usadas nela. */
+export type AlgorithmAction = 'built' | 'generate_base' | 'generate_complement' | 'generating' | 'ready'
 
 export type AlgorithmState = {
   action: AlgorithmAction
@@ -506,12 +480,12 @@ export type AlgorithmState = {
   running: AlgorithmVersion | null
 }
 
-/** Página 3: regras × algoritmo. */
-export function getAlgorithmState(signal?: AbortSignal): Promise<AlgorithmState> {
-  return apiFetch<AlgorithmState>('/api/admin/algorithm', { signal })
+/** Página 3: regras × algoritmo do formulário (com a escala montada, as versões usadas nela). */
+export function getAlgorithmState(monthId: number, signal?: AbortSignal): Promise<AlgorithmState> {
+  return apiFetch<AlgorithmState>(`/api/admin/schedule/${monthId}/algorithm`, { signal })
 }
 
-/** Começa a gerar o que falta (roda em segundo plano). Erros: 409 generation_running / nothing_to_generate, 503 ai_not_configured. */
+/** Começa a gerar o que falta (roda em segundo plano). Erros: 409 generation_running / nothing_to_generate / schedule_built, 503 ai_not_configured. */
 export function generateAlgorithm(monthId: number): Promise<AlgorithmState> {
   return apiFetch<AlgorithmState>(`/api/admin/schedule/${monthId}/algorithm`, { method: 'POST' })
 }
@@ -522,11 +496,11 @@ export type DraftEvent = ScheduleEvent & { people: Person[]; coordinatorId: numb
 export type DraftSource = { baseId: number; complementId: number | null; generatedBy: Person; generatedAt: string }
 
 /** Grupo de quem ficou fora: "não posso" em tudo, não respondeu, ou podia e não foi escalado. */
-export type LeftOutGroup = 'unavailable_all' | 'not_answered' | 'not_scheduled'
+export type LeftOutGroup = 'excused' | 'unavailable_all' | 'not_answered' | 'not_scheduled'
 
 export type LeftOutPerson = { id: number; name: string; group: LeftOutGroup }
 
-/** Rascunho da escala, pela chegada. source null = nunca foi gerado. leftOut: ativos fora, em ordem alfabética. */
+/** Rascunho da escala, pela chegada. source null = nunca foi gerado. leftOut: ativos e dispensados fora, em ordem alfabética. */
 export type ScheduleDraft = { events: DraftEvent[]; source: DraftSource | null; leftOut: LeftOutPerson[] }
 
 export type BuildError = { message: string; ruleId: number | null; eventId: number | null; personIds: number[] }
