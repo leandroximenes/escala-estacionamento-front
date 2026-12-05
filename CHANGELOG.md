@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.14.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.13.0...v1.14.0) (2026-12-05)
+
+### Features
+
+* **claude:** Update CLAUDE.md to refine the "Minha disponibilidade", "Responder formulário", "Equipe", and "Editar usuário" sections with enhanced details on user visibility and status indicators, improving clarity for logged-in users and admins. ([16c5dd7](https://github.com/leandroximenes/escala-estacionamento-front/commit/16c5dd7ea19aec8e02b4d5f0788cbc75856b8f52))
+* Introduce 'excused' status for users, update availability forms and admin pages to handle this new status, and remove the ProposalReviewPage. Enhance user experience by displaying appropriate messages for excused users and adjusting related components accordingly. ([70247f8](https://github.com/leandroximenes/escala-estacionamento-front/commit/70247f82da8c2665026cd06480783501bc4d21cf))
+* **schedule:** Enhance algorithm state management by adding 'built' action, updating API endpoints for algorithm retrieval, and improving the ScheduleWizardPage to reflect the new state. Introduce local date formatting utility for better date handling in the application. ([7ac0e0c](https://github.com/leandroximenes/escala-estacionamento-front/commit/7ac0e0cd4f32e0c25e5bf97c908edd559d3f4e7b))
+
 ## [1.13.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.12.0...v1.13.0) (2026-12-05)
 
 ### Features
