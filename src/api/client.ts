@@ -78,6 +78,7 @@ export type MonthSummary = {
   votingStartsOn: string // YYYY-MM-DD
   votingEndsOn: string
   eventCount: number
+  scheduleBuiltAt: string | null // quando a escala foi montada (RFC 3339, UTC); null = não montada
 }
 
 export type Month = {

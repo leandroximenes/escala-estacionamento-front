@@ -29,7 +29,13 @@ import "./AdminPage.css";
 import "./MonthsPage.css";
 import "./ScheduleWizardPage.css";
 
-const STEPS = ["Pendentes", "Disponíveis", "Algoritmo", "Resultado"] as const;
+/** As 4 etapas, cada uma com o ícone que aparece no lugar do número. */
+const STEPS = [
+  { name: "Pendentes", icon: "⏳" },
+  { name: "Disponíveis", icon: "🙋" },
+  { name: "Algoritmo", icon: "🤖" },
+  { name: "Resultado", icon: "📋" },
+] as const;
 
 /** Enquanto o algoritmo está sendo gerado, a página 3 consulta o estado neste intervalo. */
 const POLL_MS = 5000;
@@ -52,6 +58,14 @@ function useForbidden() {
   );
 }
 
+/** Já houve trabalho no algoritmo que pede a página 3: uma geração em andamento ou uma que falhou. */
+function algorithmInProgress(state: AlgorithmState) {
+  if (state.action === "generating") return true;
+  return [state.base, state.complement].some(
+    (v) => v?.version?.status === "failed",
+  );
+}
+
 /** /escala/:monthId: passo a passo de 4 páginas para gerar a escala do formulário. */
 function ScheduleWizardPage() {
   const { monthId } = useParams();
@@ -70,7 +84,8 @@ function ScheduleWizardPage() {
   const forbidden = useForbidden();
 
   // Abre onde o trabalho parou: escala já montada → página 4; algoritmo
-  // ainda não pronto → página 3; senão, do começo.
+  // gerando, ou a última geração falhou → página 3; senão (inclusive sem
+  // nenhum algoritmo ainda, começando do zero), do começo.
   useEffect(() => {
     if (chosen) return;
     const ctrl = new AbortController();
@@ -79,7 +94,7 @@ function ScheduleWizardPage() {
       getAlgorithmState(ctrl.signal),
     ])
       .then(([draft, state]) =>
-        goTo(draft.source ? 4 : state.action !== "ready" ? 3 : 1),
+        goTo(draft.source ? 4 : algorithmInProgress(state) ? 3 : 1),
       )
       .catch((err: unknown) => {
         if (!ctrl.signal.aborted && !forbidden(err)) goTo(1);
@@ -108,7 +123,7 @@ function ScheduleWizardPage() {
       {chosen && (
         <>
           <nav className="wiz-steps" aria-label="Etapas">
-            {STEPS.map((name, i) => (
+            {STEPS.map(({ name, icon }, i) => (
               <button
                 key={name}
                 type="button"
@@ -116,8 +131,8 @@ function ScheduleWizardPage() {
                 aria-current={step === i + 1 ? "step" : undefined}
                 onClick={() => goTo(i + 1)}
               >
-                <span className="wiz-step-number">
-                  {i === 2 ? "🤖" : i + 1}
+                <span className="wiz-step-number" aria-hidden="true">
+                  {icon}
                 </span>
                 <span className="wiz-step-name">{name}</span>
               </button>
@@ -610,18 +625,17 @@ function ResultStep({
         </p>
       )}
 
-      <button
-        type="button"
-        className="button-primary"
-        onClick={build}
-        disabled={building}
-      >
-        {building
-          ? "Montando…"
-          : generated
-            ? "Montar de novo"
-            : "Montar a escala"}
-      </button>
+      {/* Com a escala pronta não há "Montar de novo": o rascunho fica como está. */}
+      {!generated && (
+        <button
+          type="button"
+          className="button-primary"
+          onClick={build}
+          disabled={building}
+        >
+          {building ? "Montando…" : "Montar a escala"}
+        </button>
+      )}
 
       {generated && draft && (
         <section className="sched-card">

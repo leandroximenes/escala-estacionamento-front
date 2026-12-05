@@ -129,6 +129,17 @@ a.sched-item:focus-visible {
   font-weight: 600;
 }
 
+/* Situação da escala na lista "Gerar escala" */
+.sched-badge-built {
+  background: #dcfce7;
+  color: var(--ok);
+}
+
+.sched-badge-not-built {
+  background: #e2e8f0;
+  color: var(--muted);
+}
+
 /* Campos do formulário */
 .sched-field {
   display: flex;
