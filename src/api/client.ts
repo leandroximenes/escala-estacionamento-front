@@ -441,123 +441,96 @@ export async function getPeople(signal?: AbortSignal): Promise<MentionPerson[]> 
   return res.people
 }
 
-// --- Gerar escala: rascunho e conversa com a IA (só admin) ---
+// --- Gerar escala: passo a passo (só admin) ---
+
+/** Usuário ativo sem resposta ao formulário (inclui cadastro incompleto). */
+export type NotAnsweredUser = { id: number; name: string; pictureUrl: string | null }
+
+/** Página 1: quem não respondeu, em ordem alfabética. */
+export async function getNotAnswered(monthId: number, signal?: AbortSignal): Promise<NotAnsweredUser[]> {
+  const res = await apiFetch<{ people: NotAnsweredUser[] }>(`/api/admin/schedule/${monthId}/pending`, { signal })
+  return res.people
+}
+
+/** Grava "não posso" em todos os eventos para quem não respondeu (409 already_answered se já respondeu). */
+export function markUnavailable(monthId: number, userId: number): Promise<void> {
+  return apiFetch<void>(`/api/admin/schedule/${monthId}/pending/${userId}/unavailable`, { method: 'POST' })
+}
+
+/** Página 2: evento com quantos podem e quantos desses podem coordenar. */
+export type EventAvailability = ScheduleEvent & { available: number; canCoordinate: number }
+
+export async function getEventAvailability(monthId: number, signal?: AbortSignal): Promise<EventAvailability[]> {
+  const res = await apiFetch<{ events: EventAvailability[] }>(`/api/admin/schedule/${monthId}/availability`, { signal })
+  return res.events
+}
+
+export type AlgorithmKind = 'base' | 'complement'
+export type AlgorithmStatus = 'generating' | 'failed' | 'active' | 'retired'
+
+/** Uma versão do algoritmo. source só vem na lista de versões. */
+export type AlgorithmVersion = {
+  id: number
+  kind: AlgorithmKind
+  status: AlgorithmStatus
+  signature: string
+  baseId: number | null
+  rules: { id: number; text: string }[]
+  reason: string
+  failure: string | null
+  promptVersion: string
+  model: string
+  createdBy: Person
+  createdAt: string
+  finishedAt: string | null
+  source?: string
+}
+
+/** Versão para a assinatura das regras atuais; version null = nunca gerada. */
+export type VersionState = { signature: string; version: AlgorithmVersion | null }
+
+/** A única ação da página 3. */
+export type AlgorithmAction = 'generate_base' | 'generate_complement' | 'generating' | 'ready'
+
+export type AlgorithmState = {
+  action: AlgorithmAction
+  aiConfigured: boolean
+  generalRules: Rule[]
+  temporaryRules: Rule[]
+  base: VersionState
+  complement: VersionState | null // null = sem regras temporárias
+  running: AlgorithmVersion | null
+}
+
+/** Página 3: regras × algoritmo. */
+export function getAlgorithmState(signal?: AbortSignal): Promise<AlgorithmState> {
+  return apiFetch<AlgorithmState>('/api/admin/algorithm', { signal })
+}
+
+/** Começa a gerar o que falta (roda em segundo plano). Erros: 409 generation_running / nothing_to_generate, 503 ai_not_configured. */
+export function generateAlgorithm(monthId: number): Promise<AlgorithmState> {
+  return apiFetch<AlgorithmState>(`/api/admin/schedule/${monthId}/algorithm`, { method: 'POST' })
+}
 
 /** Evento do formulário com o time do rascunho. coordinatorId: null = ninguém coordena. */
 export type DraftEvent = ScheduleEvent & { people: Person[]; coordinatorId: number | null }
 
-export type ScheduleDraft = { events: DraftEvent[] } // pela chegada
+export type DraftSource = { baseId: number; complementId: number | null; generatedBy: Person; generatedAt: string }
 
-/** Mensagem como a tela mostra: as do admin e as respostas finais da IA (texto simples). */
-export type ChatMessage = { id: number; role: 'user' | 'assistant'; text: string; createdAt: string }
+/** Rascunho da escala, pela chegada. source null = nunca foi gerado. */
+export type ScheduleDraft = { events: DraftEvent[]; source: DraftSource | null }
 
-export type ScheduleConversation = { id: number; costUsd: number; messages: ChatMessage[] }
+export type BuildError = { message: string; ruleId: number | null; eventId: number | null; personIds: number[] }
 
-export type ScheduleChat = {
-  month: { id: number; year: number; month: number }
-  draft: ScheduleDraft
-  conversation: ScheduleConversation | null // null = ainda não houve conversa
-  aiConfigured: boolean // false: o servidor está sem a chave da IA
+export type BuildResult = { ok: boolean; errors: BuildError[]; draft: ScheduleDraft }
+
+/** Página 4: roda o algoritmo (sem gastar tokens). Erro: 409 algorithm_not_ready. */
+export function buildSchedule(monthId: number): Promise<BuildResult> {
+  return apiFetch<BuildResult>(`/api/admin/schedule/${monthId}/build`, { method: 'POST' })
 }
 
-/** Erros que chegam no meio da resposta (evento "error"). */
-export type ChatStreamError = 'ai_failed' | 'refusal' | 'limit_reached'
-
-export type ChatCallbacks = {
-  onStatus?: (text: string) => void // o que a IA está fazendo ("Lendo as respostas…")
-  onText?: (delta: string) => void // pedaço do texto da IA
-  onDraft?: (draft: ScheduleDraft) => void // rascunho completo, depois de uma alteração
-  onDone?: (message: ChatMessage, conversationCostUsd: number) => void
-  onError?: (code: ChatStreamError) => void
-}
-
-export function getScheduleChat(monthId: number, signal?: AbortSignal): Promise<ScheduleChat> {
-  return apiFetch<ScheduleChat>(`/api/admin/schedule/${monthId}`, { signal })
-}
-
-/** Começa uma conversa nova; o rascunho continua e a anterior fica guardada. */
-export function newScheduleConversation(monthId: number): Promise<ScheduleConversation> {
-  return apiFetch<ScheduleConversation>(`/api/admin/schedule/${monthId}/conversations`, { method: 'POST' })
-}
-
-/**
- * Envia a mensagem e lê a resposta em streaming (Server-Sent Events). O
- * EventSource do navegador não serve: ele só faz GET e não manda o header
- * Authorization. Então o corpo é lido aos poucos pelo fetch: os eventos vêm
- * separados por uma linha em branco, cada um com "event: nome" e "data: json".
- *
- * Erros antes do streaming (400, 404, 409 busy, 503 ai_not_configured) viram
- * ApiError, como nas outras chamadas. Se a conexão cair no meio, chama
- * onError('ai_failed') (a resposta continua no servidor e fica gravada).
- */
-export async function sendScheduleMessage(monthId: number, text: string, cb: ChatCallbacks): Promise<void> {
-  const token = sessionToken.get()
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (token) headers.Authorization = `Bearer ${token}`
-
-  const res = await fetch(`${API_URL}/api/admin/schedule/${monthId}/messages`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ text }),
-  })
-  if (!res.ok || !res.body) {
-    const errorBody = (await res.json().catch(() => undefined)) as ErrorBody | undefined
-    if (res.status === 401 && token) {
-      sessionToken.clear()
-      unauthorizedHandler?.()
-    }
-    throw new ApiError(res.status, errorBody)
-  }
-
-  let finished = false
-  const dispatch = (event: string, data: string) => {
-    const payload = JSON.parse(data)
-    switch (event) {
-      case 'status':
-        cb.onStatus?.(payload.text)
-        break
-      case 'text':
-        cb.onText?.(payload.delta)
-        break
-      case 'draft':
-        cb.onDraft?.(payload as ScheduleDraft)
-        break
-      case 'done':
-        finished = true
-        cb.onDone?.(payload.message, payload.conversationCostUsd)
-        break
-      case 'error':
-        finished = true
-        cb.onError?.(payload.error)
-        break
-    }
-  }
-
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
-  let buffer = ''
-  try {
-    for (;;) {
-      const { value, done } = await reader.read()
-      if (done) break
-      buffer += value
-      let sep: number
-      while ((sep = buffer.indexOf('\n\n')) >= 0) {
-        const chunk = buffer.slice(0, sep)
-        buffer = buffer.slice(sep + 2)
-        let event = ''
-        let data = ''
-        for (const line of chunk.split('\n')) {
-          if (line.startsWith('event: ')) event = line.slice(7)
-          else if (line.startsWith('data: ')) data += line.slice(6)
-          // linhas que começam com ":" só mantêm a conexão viva
-        }
-        if (event && data) dispatch(event, data)
-      }
-    }
-  } catch {
-    // conexão caiu: tratado abaixo
-  }
-  if (!finished) cb.onError?.('ai_failed')
+export function getScheduleDraft(monthId: number, signal?: AbortSignal): Promise<ScheduleDraft> {
+  return apiFetch<ScheduleDraft>(`/api/admin/schedule/${monthId}/draft`, { signal })
 }
 
 /** Encerra a sessão no backend. O token local é apagado mesmo se a chamada falhar. */

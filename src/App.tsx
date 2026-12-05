@@ -17,7 +17,7 @@ import ProfilePage from './pages/ProfilePage'
 import ProposalReviewPage from './pages/ProposalReviewPage'
 import RuleFormPage from './pages/RuleFormPage'
 import RulesPage from './pages/RulesPage'
-import ScheduleChatPage from './pages/ScheduleChatPage'
+import ScheduleWizardPage from './pages/ScheduleWizardPage'
 import ScheduleListPage from './pages/ScheduleListPage'
 import StatusPage from './pages/StatusPage'
 import UserEditPage from './pages/UserEditPage'
@@ -55,7 +55,7 @@ function App() {
               <Route path="/regras/nova" element={<RuleFormPage />} />
               <Route path="/regras/:id/editar" element={<RuleFormPage />} />
               <Route path="/escala" element={<ScheduleListPage />} />
-              <Route path="/escala/:monthId" element={<ScheduleChatPage />} />
+              <Route path="/escala/:monthId" element={<ScheduleWizardPage />} />
             </Route>
             <Route path="*" element={<HomePage />} />
           </Route>

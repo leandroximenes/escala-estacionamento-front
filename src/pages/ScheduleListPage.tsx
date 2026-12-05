@@ -5,7 +5,7 @@ import PageHeader from '../components/PageHeader'
 import { monthTitle, shortDate } from '../components/scheduleFormat'
 import './MonthsPage.css'
 
-/** /escala: formulários do mais recente para o mais antigo; cada um abre o chat com a IA. */
+/** /escala: formulários do mais recente para o mais antigo; cada um abre o passo a passo. */
 function ScheduleListPage() {
   const navigate = useNavigate()
   const [months, setMonths] = useState<MonthSummary[] | null>(null)
