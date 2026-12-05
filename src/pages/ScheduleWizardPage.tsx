@@ -12,6 +12,7 @@ import {
   markUnavailable,
   type AlgorithmState,
   type BuildResult,
+  type DraftEvent,
   type EventAvailability,
   type NotAnsweredUser,
   type Rule,
@@ -414,6 +415,16 @@ function AlgorithmPanel({ state, starting, onGenerate, onReady }: PanelProps) {
 
 // --- Página 4 ---
 
+/** Agrupa os eventos (já em ordem de chegada) por dia: [["2026-10-04", [...]], ...]. */
+function groupByDay(events: DraftEvent[]): [string, DraftEvent[]][] {
+  const days = new Map<string, DraftEvent[]>()
+  for (const ev of events) {
+    const day = ev.arrivesAt.slice(0, 10)
+    days.set(day, [...(days.get(day) ?? []), ev])
+  }
+  return [...days]
+}
+
 function ResultStep({ monthId, onBack }: { monthId: number; onBack: () => void }) {
   const forbidden = useForbidden()
   const [draft, setDraft] = useState<ScheduleDraft | null>(null)
@@ -496,29 +507,41 @@ function ResultStep({ monthId, onBack }: { monthId: number; onBack: () => void }
       {generated && draft && (
         <section className="sched-card">
           <h3 className="wiz-subtitle">Rascunho</h3>
-          <ul className="wiz-teams">
-            {draft.events.map((ev) => (
-              <li key={ev.id}>
-                <p className="wiz-team-event">
-                  <strong>{ev.name}</strong>
-                  <span className="sched-item-hint">{when(ev)}</span>
-                </p>
-                {ev.people.length === 0 ? (
-                  <p className="sched-muted">Ninguém escalado</p>
-                ) : (
-                  <p className="wiz-team-people">
-                    {ev.people.map((p, i) => (
-                      <span key={p.id}>
-                        {i > 0 && ', '}
-                        {p.name}
-                        {p.id === ev.coordinatorId && <span className="wiz-coord"> (coordena)</span>}
+          {groupByDay(draft.events).map(([day, events]) => (
+            <div key={day} className="wiz-day">
+              <h4 className="wiz-day-title">{weekdayDayMonth(day)}</h4>
+              <ul className="wiz-teams">
+                {events.map((ev) => (
+                  <li key={ev.id}>
+                    <p className="wiz-team-event">
+                      <strong>{ev.name}</strong>
+                      <span className="sched-item-hint">
+                        {ev.arrivesAt.slice(11, 16)} às {ev.leavesAt.slice(11, 16)}
                       </span>
-                    ))}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
+                    </p>
+                    {ev.people.length === 0 ? (
+                      <p className="sched-muted">Ninguém escalado</p>
+                    ) : (
+                      <p className="wiz-team-people">
+                        {ev.people.map((p, i) => (
+                          <span key={p.id}>
+                            {i > 0 && ', '}
+                            {p.id === ev.coordinatorId ? (
+                              <strong>
+                                {p.name} <abbr title="Coordenador">(C)</abbr>
+                              </strong>
+                            ) : (
+                              p.name
+                            )}
+                          </span>
+                        ))}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </section>
       )}
     </section>

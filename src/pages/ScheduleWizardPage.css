@@ -163,7 +163,24 @@
   padding-left: 1.25rem;
 }
 
-/* Página 4: times do rascunho. */
+/* Página 4: times do rascunho, agrupados por dia com uma linha entre os dias. */
+.wiz-day {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.wiz-day + .wiz-day {
+  padding-top: 1rem;
+  border-top: 1px solid rgb(15 23 42 / 0.12);
+}
+
+.wiz-day-title {
+  margin: 0;
+  color: var(--primary);
+  font-size: 0.9375rem;
+}
+
 .wiz-teams {
   display: flex;
   flex-direction: column;
@@ -184,8 +201,8 @@
   align-items: baseline;
 }
 
-.wiz-coord {
-  color: var(--muted);
+.wiz-team-people abbr {
+  text-decoration: none;
 }
 
 .wiz-nav {
