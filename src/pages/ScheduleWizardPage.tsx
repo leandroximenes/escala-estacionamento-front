@@ -29,7 +29,13 @@ import "./AdminPage.css";
 import "./MonthsPage.css";
 import "./ScheduleWizardPage.css";
 
-const STEPS = ["Pendentes", "Disponíveis", "Algoritmo", "Resultado"] as const;
+/** As 4 etapas, cada uma com o ícone que aparece no lugar do número. */
+const STEPS = [
+  { name: "Pendentes", icon: "⏳" },
+  { name: "Disponíveis", icon: "🙋" },
+  { name: "Algoritmo", icon: "🤖" },
+  { name: "Resultado", icon: "📋" },
+] as const;
 
 /** Enquanto o algoritmo está sendo gerado, a página 3 consulta o estado neste intervalo. */
 const POLL_MS = 5000;
@@ -52,6 +58,14 @@ function useForbidden() {
   );
 }
 
+/** Já houve trabalho no algoritmo que pede a página 3: uma geração em andamento ou uma que falhou. */
+function algorithmInProgress(state: AlgorithmState) {
+  if (state.action === "generating") return true;
+  return [state.base, state.complement].some(
+    (v) => v?.version?.status === "failed",
+  );
+}
+
 /** /escala/:monthId: passo a passo de 4 páginas para gerar a escala do formulário. */
 function ScheduleWizardPage() {
   const { monthId } = useParams();
@@ -70,7 +84,8 @@ function ScheduleWizardPage() {
   const forbidden = useForbidden();
 
   // Abre onde o trabalho parou: escala já montada → página 4; algoritmo
-  // ainda não pronto → página 3; senão, do começo.
+  // gerando, ou a última geração falhou → página 3; senão (inclusive sem
+  // nenhum algoritmo ainda, começando do zero), do começo.
   useEffect(() => {
     if (chosen) return;
     const ctrl = new AbortController();
@@ -79,7 +94,7 @@ function ScheduleWizardPage() {
       getAlgorithmState(ctrl.signal),
     ])
       .then(([draft, state]) =>
-        goTo(draft.source ? 4 : state.action !== "ready" ? 3 : 1),
+        goTo(draft.source ? 4 : algorithmInProgress(state) ? 3 : 1),
       )
       .catch((err: unknown) => {
         if (!ctrl.signal.aborted && !forbidden(err)) goTo(1);
@@ -108,7 +123,7 @@ function ScheduleWizardPage() {
       {chosen && (
         <>
           <nav className="wiz-steps" aria-label="Etapas">
-            {STEPS.map((name, i) => (
+            {STEPS.map(({ name, icon }, i) => (
               <button
                 key={name}
                 type="button"
@@ -116,8 +131,8 @@ function ScheduleWizardPage() {
                 aria-current={step === i + 1 ? "step" : undefined}
                 onClick={() => goTo(i + 1)}
               >
-                <span className="wiz-step-number">
-                  {i === 2 ? "🤖" : i + 1}
+                <span className="wiz-step-number" aria-hidden="true">
+                  {icon}
                 </span>
                 <span className="wiz-step-name">{name}</span>
               </button>
@@ -610,18 +625,17 @@ function ResultStep({
         </p>
       )}
 
-      <button
-        type="button"
-        className="button-primary"
-        onClick={build}
-        disabled={building}
-      >
-        {building
-          ? "Montando…"
-          : generated
-            ? "Montar de novo"
-            : "Montar a escala"}
-      </button>
+      {/* Com a escala pronta não há "Montar de novo": o rascunho fica como está. */}
+      {!generated && (
+        <button
+          type="button"
+          className="button-primary"
+          onClick={build}
+          disabled={building}
+        >
+          {building ? "Montando…" : "Montar a escala"}
+        </button>
+      )}
 
       {generated && draft && (
         <section className="sched-card">
@@ -679,11 +693,14 @@ function ResultStep({
   );
 }
 
-/** Grupos de quem ficou fora, na ordem em que interessam ao admin. */
-const LEFT_OUT_GROUPS: { group: LeftOutGroup; title: string }[] = [
-  { group: "not_scheduled", title: "Tiveram folga" },
-  { group: "unavailable_all", title: "Não puderam em nenhum evento" },
-  { group: "not_answered", title: "Não responderam" },
+/**
+ * Grupos de quem ficou fora, na ordem em que interessam ao admin. Quem não
+ * foi escalado e quem não pôde em nenhum evento ficam juntos: o app ainda não
+ * sabe o motivo de cada um (folga, indisponível, dispensado por regra).
+ */
+const LEFT_OUT_GROUPS: { groups: LeftOutGroup[]; title?: string }[] = [
+  { groups: ["not_scheduled", "unavailable_all"] }, // sem subtítulo: é o "Fora da escala" da seção
+  { groups: ["not_answered"], title: "Não responderam" },
 ];
 
 function LeftOut({ people }: { people: LeftOutPerson[] }) {
@@ -695,14 +712,16 @@ function LeftOut({ people }: { people: LeftOutPerson[] }) {
           Todos os voluntários ativos estão na escala.
         </p>
       )}
-      {LEFT_OUT_GROUPS.map(({ group, title }) => {
-        const list = people.filter((p) => p.group === group);
+      {LEFT_OUT_GROUPS.map(({ groups, title }) => {
+        const list = people.filter((p) => groups.includes(p.group));
         if (list.length === 0) return null;
         return (
-          <div key={group} className="wiz-day">
-            <h4 className="wiz-day-title">
-              {title} ({list.length})
-            </h4>
+          <div key={groups.join()} className="wiz-day">
+            {title && (
+              <h4 className="wiz-day-title">
+                {title} ({list.length})
+              </h4>
+            )}
             <ul className="wiz-chips">
               {list.map((p) => (
                 <li key={p.id} className="wiz-chip wiz-chip-out">

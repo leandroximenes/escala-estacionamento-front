@@ -1,20 +1,31 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ApiError, getMonth, type Month, type ScheduleEvent } from '../api/client'
+import { ApiError, getMonth, type Month, type MonthEvent } from '../api/client'
 import PageHeader from '../components/PageHeader'
 import { dayLabel, monthTitle, shortDate, splitDateTime } from '../components/scheduleFormat'
 import './MonthsPage.css'
 
 const ANSWER_LABEL = { yes_no: 'Sim/não', text: 'Texto' } as const
 
-/** "domingo, 6 · 18:00–21:30" (e "até 01:00 do dia seguinte" quando vira o dia). */
-function eventHint(e: ScheduleEvent): string {
+/**
+ * "domingo, 6 · 18:00–21:30 · 4 a 6 voluntários" (e "até 01:00 de 01/01"
+ * quando vira o dia).
+ */
+function eventHint(e: MonthEvent): string {
   const arrive = splitDateTime(e.arrivesAt)
   const leave = splitDateTime(e.leavesAt)
   const day = dayLabel(arrive.date)
-  return leave.date === arrive.date
-    ? `${day} · ${arrive.time}–${leave.time}`
-    : `${day} · ${arrive.time} até ${leave.time} de ${shortDate(leave.date).slice(0, 5)}`
+  const time =
+    leave.date === arrive.date
+      ? `${day} · ${arrive.time}–${leave.time}`
+      : `${day} · ${arrive.time} até ${leave.time} de ${shortDate(leave.date).slice(0, 5)}`
+  return `${time} · ${teamSize(e)}`
+}
+
+/** "4 voluntários" quando mínimo e máximo são iguais; "4 a 6 voluntários" quando não. */
+function teamSize(e: MonthEvent): string {
+  if (e.minVolunteers !== e.maxVolunteers) return `${e.minVolunteers} a ${e.maxVolunteers} voluntários`
+  return e.minVolunteers === 1 ? '1 voluntário' : `${e.minVolunteers} voluntários`
 }
 
 /** /meses/:id: votação, perguntas extras e eventos do mês. */

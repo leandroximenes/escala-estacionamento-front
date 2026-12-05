@@ -12,12 +12,8 @@ import {
 import MonthPicker, { type YearMonth } from '../components/MonthPicker'
 import PageHeader from '../components/PageHeader'
 import {
-  addDays,
-  daysInMonth,
   defaultVoting,
-  FIRST_SCHEDULE_YEAR,
   monthTitle,
-  toISODate,
   yearMonthKey,
 } from '../components/scheduleFormat'
 import './MonthsPage.css'
@@ -62,7 +58,6 @@ function MonthFormPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const nextKey = useRef(0)
-  const [lastYear] = useState(() => new Date().getFullYear() + 1) // fixo enquanto a tela está aberta
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -145,14 +140,6 @@ function MonthFormPage() {
     }
   }
 
-  // Faixa das datas de votação: de 2 meses antes até o fim do mês da escala.
-  const votingMin = yearMonth
-    ? addDays(toISODate(yearMonth.year, yearMonth.month, 1), -62)
-    : `${FIRST_SCHEDULE_YEAR - 1}-01-01`
-  const votingMax = yearMonth
-    ? toISODate(yearMonth.year, yearMonth.month, daysInMonth(yearMonth.year, yearMonth.month))
-    : `${lastYear}-12-31`
-
   const fieldError = (field: string, errorId: string, code = errors[field]) => {
     const text = message(field, code)
     return text ? (
@@ -192,15 +179,14 @@ function MonthFormPage() {
               {fieldError('month', `${formId}-month-error`)}
             </div>
 
-            {/* Calendário nativo do celular: mostra o dia da semana de cada data. */}
+            {/* Calendário nativo do celular: mostra o dia da semana de cada data.
+                Nenhum dia é bloqueado: a única regra é o término não vir antes do início. */}
             <label className="sched-field">
               <span>Início da votação</span>
               <input
                 type="date"
                 value={votingStartsOn}
                 onChange={(e) => setVotingStartsOn(e.target.value)}
-                min={votingMin}
-                max={votingMax}
                 aria-invalid={!!errors.votingStartsOn}
                 aria-describedby={errors.votingStartsOn ? `${formId}-start-error` : undefined}
               />
@@ -213,8 +199,6 @@ function MonthFormPage() {
                 type="date"
                 value={votingEndsOn}
                 onChange={(e) => setVotingEndsOn(e.target.value)}
-                min={votingMin}
-                max={votingMax}
                 aria-invalid={!!errors.votingEndsOn}
                 aria-describedby={errors.votingEndsOn ? `${formId}-end-error` : undefined}
               />
