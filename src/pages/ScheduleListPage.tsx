@@ -2,15 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ApiError, listMonths, type MonthSummary } from '../api/client'
 import PageHeader from '../components/PageHeader'
-import { dayMonth, monthTitle, shortDate } from '../components/scheduleFormat'
+import { dayMonth, localDate, monthTitle, shortDate } from '../components/scheduleFormat'
 import './MonthsPage.css'
-
-/** Data local do aparelho (YYYY-MM-DD) de um instante RFC 3339: 22h de Brasília continua no mesmo dia. */
-function localDate(instant: string): string {
-  const d = new Date(instant)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
 
 /** /escala: formulários do mais recente para o mais antigo; cada um abre o passo a passo. */
 function ScheduleListPage() {

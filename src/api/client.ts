@@ -467,7 +467,8 @@ export type AlgorithmVersion = {
 export type VersionState = { signature: string; version: AlgorithmVersion | null }
 
 /** A única ação da página 3. */
-export type AlgorithmAction = 'generate_base' | 'generate_complement' | 'generating' | 'ready'
+/** built: o formulário tem a escala montada e fica com as versões usadas nela. */
+export type AlgorithmAction = 'built' | 'generate_base' | 'generate_complement' | 'generating' | 'ready'
 
 export type AlgorithmState = {
   action: AlgorithmAction
@@ -479,12 +480,12 @@ export type AlgorithmState = {
   running: AlgorithmVersion | null
 }
 
-/** Página 3: regras × algoritmo. */
-export function getAlgorithmState(signal?: AbortSignal): Promise<AlgorithmState> {
-  return apiFetch<AlgorithmState>('/api/admin/algorithm', { signal })
+/** Página 3: regras × algoritmo do formulário (com a escala montada, as versões usadas nela). */
+export function getAlgorithmState(monthId: number, signal?: AbortSignal): Promise<AlgorithmState> {
+  return apiFetch<AlgorithmState>(`/api/admin/schedule/${monthId}/algorithm`, { signal })
 }
 
-/** Começa a gerar o que falta (roda em segundo plano). Erros: 409 generation_running / nothing_to_generate, 503 ai_not_configured. */
+/** Começa a gerar o que falta (roda em segundo plano). Erros: 409 generation_running / nothing_to_generate / schedule_built, 503 ai_not_configured. */
 export function generateAlgorithm(monthId: number): Promise<AlgorithmState> {
   return apiFetch<AlgorithmState>(`/api/admin/schedule/${monthId}/algorithm`, { method: 'POST' })
 }

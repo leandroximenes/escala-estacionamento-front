@@ -24,7 +24,12 @@ import {
 import Avatar from "../components/Avatar";
 import PageHeader from "../components/PageHeader";
 import RuleText from "../components/RuleText";
-import { monthTitle, weekdayDayMonth } from "../components/scheduleFormat";
+import {
+  localDate,
+  monthTitle,
+  shortDate,
+  weekdayDayMonth,
+} from "../components/scheduleFormat";
 import "./AdminPage.css";
 import "./MonthsPage.css";
 import "./ScheduleWizardPage.css";
@@ -91,7 +96,7 @@ function ScheduleWizardPage() {
     const ctrl = new AbortController();
     Promise.all([
       getScheduleDraft(id, ctrl.signal),
-      getAlgorithmState(ctrl.signal),
+      getAlgorithmState(id, ctrl.signal),
     ])
       .then(([draft, state]) =>
         goTo(draft.source ? 4 : algorithmInProgress(state) ? 3 : 1),
@@ -141,7 +146,7 @@ function ScheduleWizardPage() {
 
           {step === 1 && <NotAnsweredStep monthId={id} />}
           {step === 2 && <AvailabilityStep monthId={id} />}
-          {step === 3 && <AlgorithmStep monthId={id} onReady={() => goTo(4)} />}
+          {step === 3 && <AlgorithmStep monthId={id} />}
           {step === 4 && <ResultStep monthId={id} onBack={() => goTo(3)} />}
 
           <div className="wiz-nav">
@@ -347,15 +352,11 @@ const GENERATE_ERRORS: Record<string, string> = {
     "O servidor está sem a chave da IA. Não dá para gerar o algoritmo agora.",
   generation_running: "Já existe uma geração em andamento.",
   nothing_to_generate: "O algoritmo já está pronto.",
+  schedule_built:
+    "A escala deste mês já foi montada: ela fica com o algoritmo que usou.",
 };
 
-function AlgorithmStep({
-  monthId,
-  onReady,
-}: {
-  monthId: number;
-  onReady: () => void;
-}) {
+function AlgorithmStep({ monthId }: { monthId: number }) {
   const forbidden = useForbidden();
   const [state, setState] = useState<AlgorithmState | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -364,7 +365,7 @@ function AlgorithmStep({
 
   const load = useCallback(
     (signal?: AbortSignal) =>
-      getAlgorithmState(signal)
+      getAlgorithmState(monthId, signal)
         .then((s) => {
           setState(s);
           setLoadError(false);
@@ -372,7 +373,7 @@ function AlgorithmStep({
         .catch((err: unknown) => {
           if (!signal?.aborted && !forbidden(err)) setLoadError(true);
         }),
-    [forbidden],
+    [forbidden, monthId],
   );
 
   useEffect(() => {
@@ -428,7 +429,6 @@ function AlgorithmStep({
             state={state}
             starting={starting}
             onGenerate={generate}
-            onReady={onReady}
           />
           {error && (
             <p className="sched-error" role="alert">
@@ -457,11 +457,13 @@ type PanelProps = {
   state: AlgorithmState;
   starting: boolean;
   onGenerate: () => void;
-  onReady: () => void;
 };
 
-/** O quadro com a única ação da página: gerar, gerar o complemento, aguardar ou avançar. */
-function AlgorithmPanel({ state, starting, onGenerate, onReady }: PanelProps) {
+/**
+ * O quadro do algoritmo. Só tem botão quando há algo a gerar; para avançar,
+ * o "Próximo ›" da barra do passo a passo.
+ */
+function AlgorithmPanel({ state, starting, onGenerate }: PanelProps) {
   const { action } = state;
 
   if (action === "generating") {
@@ -477,14 +479,25 @@ function AlgorithmPanel({ state, starting, onGenerate, onReady }: PanelProps) {
     );
   }
 
+  if (action === "built") {
+    const v = state.base.version;
+    return (
+      <div className="wiz-panel wiz-panel-ok">
+        <p className="wiz-panel-title">✓ Escala montada com este algoritmo</p>
+        {v && (
+          <p className="sched-muted">
+            Versão {v.id}, de {shortDate(localDate(v.createdAt))}
+          </p>
+        )}
+      </div>
+    );
+  }
+
   if (action === "ready") {
     return (
       <div className="wiz-panel wiz-panel-ok">
         <p className="wiz-panel-title">✓ Algoritmo pronto</p>
         <p className="sched-muted">Montar a escala agora não tem custo.</p>
-        <button type="button" className="button-primary" onClick={onReady}>
-          Próximo ›
-        </button>
       </div>
     );
   }
