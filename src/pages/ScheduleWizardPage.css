@@ -201,7 +201,33 @@
   align-items: baseline;
 }
 
-.wiz-team-people abbr {
+/* Nomes do time em etiquetas lado a lado; o coordenador em azul. */
+.wiz-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.375rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wiz-chip {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid rgb(11 61 145 / 0.25);
+  border-radius: 0.375rem;
+  background: var(--bg);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.wiz-chip-coord {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+}
+
+.wiz-chip abbr {
   text-decoration: none;
 }
 

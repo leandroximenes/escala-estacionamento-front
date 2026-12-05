@@ -522,20 +522,22 @@ function ResultStep({ monthId, onBack }: { monthId: number; onBack: () => void }
                     {ev.people.length === 0 ? (
                       <p className="sched-muted">Ninguém escalado</p>
                     ) : (
-                      <p className="wiz-team-people">
-                        {ev.people.map((p, i) => (
-                          <span key={p.id}>
-                            {i > 0 && ', '}
-                            {p.id === ev.coordinatorId ? (
-                              <strong>
+                      <ul className="wiz-chips">
+                        {/* O coordenador primeiro, depois os demais na ordem do time. */}
+                        {[...ev.people]
+                          .sort((x, y) => Number(y.id === ev.coordinatorId) - Number(x.id === ev.coordinatorId))
+                          .map((p) =>
+                            p.id === ev.coordinatorId ? (
+                              <li key={p.id} className="wiz-chip wiz-chip-coord">
                                 {p.name} <abbr title="Coordenador">(C)</abbr>
-                              </strong>
+                              </li>
                             ) : (
-                              p.name
-                            )}
-                          </span>
-                        ))}
-                      </p>
+                              <li key={p.id} className="wiz-chip">
+                                {p.name}
+                              </li>
+                            ),
+                          )}
+                      </ul>
                     )}
                   </li>
                 ))}
