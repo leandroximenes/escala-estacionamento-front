@@ -19,6 +19,7 @@ const MENU: MenuItem[] = [
   { label: 'Formulários', hint: 'Criar e editar formulários do mês', to: '/meses', icon: '📋', roles: ['admin'] },
   { label: 'Pendências', hint: 'Quem ainda não respondeu', to: '/pendencias', icon: '⏳', roles: ['admin'] },
   { label: 'Regras da escala', hint: 'Como montar a escala', to: '/regras', icon: '📏', roles: ['admin'] },
+  { label: 'Gerar escala', hint: 'Montar a escala do mês com a IA', to: '/escala', icon: '✨', roles: ['admin'] },
 ]
 
 function renderMenuItem(item: MenuItem) {

@@ -441,6 +441,125 @@ export async function getPeople(signal?: AbortSignal): Promise<MentionPerson[]> 
   return res.people
 }
 
+// --- Gerar escala: rascunho e conversa com a IA (só admin) ---
+
+/** Evento do formulário com o time do rascunho. coordinatorId: null = ninguém coordena. */
+export type DraftEvent = ScheduleEvent & { people: Person[]; coordinatorId: number | null }
+
+export type ScheduleDraft = { events: DraftEvent[] } // pela chegada
+
+/** Mensagem como a tela mostra: as do admin e as respostas finais da IA (texto simples). */
+export type ChatMessage = { id: number; role: 'user' | 'assistant'; text: string; createdAt: string }
+
+export type ScheduleConversation = { id: number; costUsd: number; messages: ChatMessage[] }
+
+export type ScheduleChat = {
+  month: { id: number; year: number; month: number }
+  draft: ScheduleDraft
+  conversation: ScheduleConversation | null // null = ainda não houve conversa
+  aiConfigured: boolean // false: o servidor está sem a chave da IA
+}
+
+/** Erros que chegam no meio da resposta (evento "error"). */
+export type ChatStreamError = 'ai_failed' | 'refusal' | 'limit_reached'
+
+export type ChatCallbacks = {
+  onStatus?: (text: string) => void // o que a IA está fazendo ("Lendo as respostas…")
+  onText?: (delta: string) => void // pedaço do texto da IA
+  onDraft?: (draft: ScheduleDraft) => void // rascunho completo, depois de uma alteração
+  onDone?: (message: ChatMessage, conversationCostUsd: number) => void
+  onError?: (code: ChatStreamError) => void
+}
+
+export function getScheduleChat(monthId: number, signal?: AbortSignal): Promise<ScheduleChat> {
+  return apiFetch<ScheduleChat>(`/api/admin/schedule/${monthId}`, { signal })
+}
+
+/** Começa uma conversa nova; o rascunho continua e a anterior fica guardada. */
+export function newScheduleConversation(monthId: number): Promise<ScheduleConversation> {
+  return apiFetch<ScheduleConversation>(`/api/admin/schedule/${monthId}/conversations`, { method: 'POST' })
+}
+
+/**
+ * Envia a mensagem e lê a resposta em streaming (Server-Sent Events). O
+ * EventSource do navegador não serve: ele só faz GET e não manda o header
+ * Authorization. Então o corpo é lido aos poucos pelo fetch: os eventos vêm
+ * separados por uma linha em branco, cada um com "event: nome" e "data: json".
+ *
+ * Erros antes do streaming (400, 404, 409 busy, 503 ai_not_configured) viram
+ * ApiError, como nas outras chamadas. Se a conexão cair no meio, chama
+ * onError('ai_failed') (a resposta continua no servidor e fica gravada).
+ */
+export async function sendScheduleMessage(monthId: number, text: string, cb: ChatCallbacks): Promise<void> {
+  const token = sessionToken.get()
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  const res = await fetch(`${API_URL}/api/admin/schedule/${monthId}/messages`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ text }),
+  })
+  if (!res.ok || !res.body) {
+    const errorBody = (await res.json().catch(() => undefined)) as ErrorBody | undefined
+    if (res.status === 401 && token) {
+      sessionToken.clear()
+      unauthorizedHandler?.()
+    }
+    throw new ApiError(res.status, errorBody)
+  }
+
+  let finished = false
+  const dispatch = (event: string, data: string) => {
+    const payload = JSON.parse(data)
+    switch (event) {
+      case 'status':
+        cb.onStatus?.(payload.text)
+        break
+      case 'text':
+        cb.onText?.(payload.delta)
+        break
+      case 'draft':
+        cb.onDraft?.(payload as ScheduleDraft)
+        break
+      case 'done':
+        finished = true
+        cb.onDone?.(payload.message, payload.conversationCostUsd)
+        break
+      case 'error':
+        finished = true
+        cb.onError?.(payload.error)
+        break
+    }
+  }
+
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += value
+      let sep: number
+      while ((sep = buffer.indexOf('\n\n')) >= 0) {
+        const chunk = buffer.slice(0, sep)
+        buffer = buffer.slice(sep + 2)
+        let event = ''
+        let data = ''
+        for (const line of chunk.split('\n')) {
+          if (line.startsWith('event: ')) event = line.slice(7)
+          else if (line.startsWith('data: ')) data += line.slice(6)
+          // linhas que começam com ":" só mantêm a conexão viva
+        }
+        if (event && data) dispatch(event, data)
+      }
+    }
+  } catch {
+    // conexão caiu: tratado abaixo
+  }
+  if (!finished) cb.onError?.('ai_failed')
+}
+
 /** Encerra a sessão no backend. O token local é apagado mesmo se a chamada falhar. */
 export async function logout(): Promise<void> {
   try {
