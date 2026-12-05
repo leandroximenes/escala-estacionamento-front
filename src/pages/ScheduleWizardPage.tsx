@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import {
   ApiError,
   buildSchedule,
@@ -20,136 +20,179 @@ import {
   type Rule,
   type ScheduleDraft,
   type ScheduleEvent,
-} from '../api/client'
-import Avatar from '../components/Avatar'
-import PageHeader from '../components/PageHeader'
-import RuleText from '../components/RuleText'
-import { monthTitle, weekdayDayMonth } from '../components/scheduleFormat'
-import './AdminPage.css'
-import './MonthsPage.css'
-import './ScheduleWizardPage.css'
+} from "../api/client";
+import Avatar from "../components/Avatar";
+import PageHeader from "../components/PageHeader";
+import RuleText from "../components/RuleText";
+import { monthTitle, weekdayDayMonth } from "../components/scheduleFormat";
+import "./AdminPage.css";
+import "./MonthsPage.css";
+import "./ScheduleWizardPage.css";
 
-const STEPS = ['Pendentes', 'Disponíveis', 'Algoritmo', 'Resultado'] as const
+const STEPS = ["Pendentes", "Disponíveis", "Algoritmo", "Resultado"] as const;
 
 /** Enquanto o algoritmo está sendo gerado, a página 3 consulta o estado neste intervalo. */
-const POLL_MS = 5000
+const POLL_MS = 5000;
 
-const when = (ev: ScheduleEvent) => `${weekdayDayMonth(ev.arrivesAt.slice(0, 10))}, ${ev.arrivesAt.slice(11, 16)}`
+const when = (ev: ScheduleEvent) =>
+  `${weekdayDayMonth(ev.arrivesAt.slice(0, 10))}, ${ev.arrivesAt.slice(11, 16)}`;
 
 /** Trata 403 (não é admin) levando para a home; devolve true se tratou. */
 function useForbidden() {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
   return useCallback(
     (err: unknown) => {
       if (err instanceof ApiError && err.status === 403) {
-        navigate('/', { replace: true })
-        return true
+        navigate("/", { replace: true });
+        return true;
       }
-      return false
+      return false;
     },
     [navigate],
-  )
+  );
 }
 
 /** /escala/:monthId: passo a passo de 4 páginas para gerar a escala do formulário. */
 function ScheduleWizardPage() {
-  const { monthId } = useParams()
-  const id = Number(monthId)
-  const [params, setParams] = useSearchParams()
-  const step = Math.min(Math.max(Number(params.get('p')) || 1, 1), STEPS.length)
-  const goTo = (p: number) => setParams({ p: String(p) }, { replace: true })
-  const forbidden = useForbidden()
+  const { monthId } = useParams();
+  const id = Number(monthId);
+  const [params, setParams] = useSearchParams();
+  // Sem ?p= na URL (vindo da lista), a etapa ainda não foi decidida.
+  const chosen = params.has("p");
+  const step = Math.min(
+    Math.max(Number(params.get("p")) || 1, 1),
+    STEPS.length,
+  );
+  const goTo = useCallback(
+    (p: number) => setParams({ p: String(p) }, { replace: true }),
+    [setParams],
+  );
+  const forbidden = useForbidden();
 
-  const [title, setTitle] = useState('')
+  // Abre onde o trabalho parou: escala já montada → página 4; algoritmo
+  // ainda não pronto → página 3; senão, do começo.
   useEffect(() => {
-    const ctrl = new AbortController()
+    if (chosen) return;
+    const ctrl = new AbortController();
+    Promise.all([
+      getScheduleDraft(id, ctrl.signal),
+      getAlgorithmState(ctrl.signal),
+    ])
+      .then(([draft, state]) =>
+        goTo(draft.source ? 4 : state.action !== "ready" ? 3 : 1),
+      )
+      .catch((err: unknown) => {
+        if (!ctrl.signal.aborted && !forbidden(err)) goTo(1);
+      });
+    return () => ctrl.abort();
+  }, [chosen, id, goTo, forbidden]);
+
+  const [title, setTitle] = useState("");
+  useEffect(() => {
+    const ctrl = new AbortController();
     getMonth(id, ctrl.signal)
       .then((m) => setTitle(monthTitle(m.year, m.month)))
       .catch((err: unknown) => {
-        if (!ctrl.signal.aborted) forbidden(err)
-      })
-    return () => ctrl.abort()
-  }, [id, forbidden])
+        if (!ctrl.signal.aborted) forbidden(err);
+      });
+    return () => ctrl.abort();
+  }, [id, forbidden]);
 
   return (
     <main className="sched wiz">
       <PageHeader title="Gerar escala" backTo="/escala" />
       {title && <h2 className="sched-title">{title}</h2>}
 
-      <nav className="wiz-steps" aria-label="Etapas">
-        {STEPS.map((name, i) => (
-          <button
-            key={name}
-            type="button"
-            className={`wiz-step${step === i + 1 ? ' wiz-step-current' : ''}`}
-            aria-current={step === i + 1 ? 'step' : undefined}
-            onClick={() => goTo(i + 1)}
-          >
-            <span className="wiz-step-number">{i === 2 ? '🤖' : i + 1}</span>
-            <span className="wiz-step-name">{name}</span>
-          </button>
-        ))}
-      </nav>
+      {!chosen && <p className="sched-muted">Carregando…</p>}
 
-      {step === 1 && <NotAnsweredStep monthId={id} />}
-      {step === 2 && <AvailabilityStep monthId={id} />}
-      {step === 3 && <AlgorithmStep monthId={id} onReady={() => goTo(4)} />}
-      {step === 4 && <ResultStep monthId={id} onBack={() => goTo(3)} />}
+      {chosen && (
+        <>
+          <nav className="wiz-steps" aria-label="Etapas">
+            {STEPS.map((name, i) => (
+              <button
+                key={name}
+                type="button"
+                className={`wiz-step${step === i + 1 ? " wiz-step-current" : ""}`}
+                aria-current={step === i + 1 ? "step" : undefined}
+                onClick={() => goTo(i + 1)}
+              >
+                <span className="wiz-step-number">
+                  {i === 2 ? "🤖" : i + 1}
+                </span>
+                <span className="wiz-step-name">{name}</span>
+              </button>
+            ))}
+          </nav>
 
-      <div className="wiz-nav">
-        {step > 1 ? (
-          <button type="button" className="button-secondary" onClick={() => goTo(step - 1)}>
-            ‹ Anterior
-          </button>
-        ) : (
-          <span />
-        )}
-        {step < STEPS.length && (
-          <button type="button" className="button-primary" onClick={() => goTo(step + 1)}>
-            Próximo ›
-          </button>
-        )}
-      </div>
+          {step === 1 && <NotAnsweredStep monthId={id} />}
+          {step === 2 && <AvailabilityStep monthId={id} />}
+          {step === 3 && <AlgorithmStep monthId={id} onReady={() => goTo(4)} />}
+          {step === 4 && <ResultStep monthId={id} onBack={() => goTo(3)} />}
+
+          <div className="wiz-nav">
+            {step > 1 ? (
+              <button
+                type="button"
+                className="button-secondary"
+                onClick={() => goTo(step - 1)}
+              >
+                ‹ Anterior
+              </button>
+            ) : (
+              <span />
+            )}
+            {step < STEPS.length && (
+              <button
+                type="button"
+                className="button-primary"
+                onClick={() => goTo(step + 1)}
+              >
+                Próximo ›
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </main>
-  )
+  );
 }
 
 // --- Página 1 ---
 
 function NotAnsweredStep({ monthId }: { monthId: number }) {
-  const forbidden = useForbidden()
-  const [people, setPeople] = useState<NotAnsweredUser[] | null>(null)
-  const [loadError, setLoadError] = useState(false)
-  const [busy, setBusy] = useState<number | null>(null)
-  const [error, setError] = useState('')
+  const forbidden = useForbidden();
+  const [people, setPeople] = useState<NotAnsweredUser[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [busy, setBusy] = useState<number | null>(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    const ctrl = new AbortController()
+    const ctrl = new AbortController();
     getNotAnswered(monthId, ctrl.signal)
       .then(setPeople)
       .catch((err: unknown) => {
-        if (!ctrl.signal.aborted && !forbidden(err)) setLoadError(true)
-      })
-    return () => ctrl.abort()
-  }, [monthId, forbidden])
+        if (!ctrl.signal.aborted && !forbidden(err)) setLoadError(true);
+      });
+    return () => ctrl.abort();
+  }, [monthId, forbidden]);
 
   const mark = async (u: NotAnsweredUser) => {
-    setBusy(u.id)
-    setError('')
+    setBusy(u.id);
+    setError("");
     try {
-      await markUnavailable(monthId, u.id)
-      setPeople((list) => list?.filter((p) => p.id !== u.id) ?? null)
+      await markUnavailable(monthId, u.id);
+      setPeople((list) => list?.filter((p) => p.id !== u.id) ?? null);
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'already_answered') {
+      if (err instanceof ApiError && err.code === "already_answered") {
         // Respondeu enquanto a lista estava aberta: só sai da lista.
-        setPeople((list) => list?.filter((p) => p.id !== u.id) ?? null)
+        setPeople((list) => list?.filter((p) => p.id !== u.id) ?? null);
       } else {
-        setError(`Não foi possível marcar ${u.name}. Tente de novo.`)
+        setError(`Não foi possível marcar ${u.name}. Tente de novo.`);
       }
     } finally {
-      setBusy(null)
+      setBusy(null);
     }
-  }
+  };
 
   return (
     <section className="wiz-page" aria-labelledby="wiz-p1">
@@ -166,8 +209,8 @@ function NotAnsweredStep({ monthId }: { monthId: number }) {
       {people && people.length > 0 && (
         <>
           <p className="sched-muted">
-            “Não pode” marca a pessoa como indisponível em todos os eventos. Se a votação estiver aberta, ela ainda pode
-            mudar a resposta.
+            “Não pode” marca a pessoa como indisponível em todos os eventos. Se
+            a votação estiver aberta, ela ainda pode mudar a resposta.
           </p>
           {error && (
             <p className="sched-error" role="alert">
@@ -188,7 +231,7 @@ function NotAnsweredStep({ monthId }: { monthId: number }) {
                   disabled={busy !== null}
                   aria-label={`Marcar ${u.name} como indisponível em todos os eventos`}
                 >
-                  {busy === u.id ? '…' : 'Não pode'}
+                  {busy === u.id ? "…" : "Não pode"}
                 </button>
               </li>
             ))}
@@ -196,25 +239,25 @@ function NotAnsweredStep({ monthId }: { monthId: number }) {
         </>
       )}
     </section>
-  )
+  );
 }
 
 // --- Página 2 ---
 
 function AvailabilityStep({ monthId }: { monthId: number }) {
-  const forbidden = useForbidden()
-  const [events, setEvents] = useState<EventAvailability[] | null>(null)
-  const [loadError, setLoadError] = useState(false)
+  const forbidden = useForbidden();
+  const [events, setEvents] = useState<EventAvailability[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    const ctrl = new AbortController()
+    const ctrl = new AbortController();
     getEventAvailability(monthId, ctrl.signal)
       .then(setEvents)
       .catch((err: unknown) => {
-        if (!ctrl.signal.aborted && !forbidden(err)) setLoadError(true)
-      })
-    return () => ctrl.abort()
-  }, [monthId, forbidden])
+        if (!ctrl.signal.aborted && !forbidden(err)) setLoadError(true);
+      });
+    return () => ctrl.abort();
+  }, [monthId, forbidden]);
 
   return (
     <section className="wiz-page" aria-labelledby="wiz-p2">
@@ -227,7 +270,9 @@ function AvailabilityStep({ monthId }: { monthId: number }) {
         </p>
       )}
       {!events && !loadError && <p className="sched-muted">Carregando…</p>}
-      {events?.length === 0 && <p className="sched-muted">O formulário não tem eventos.</p>}
+      {events?.length === 0 && (
+        <p className="sched-muted">O formulário não tem eventos.</p>
+      )}
       {events && events.length > 0 && (
         <ul className="wiz-list">
           {events.map((ev) => (
@@ -247,12 +292,20 @@ function AvailabilityStep({ monthId }: { monthId: number }) {
         </ul>
       )}
     </section>
-  )
+  );
 }
 
 // --- Página 3 ---
 
-function RuleList({ title, hint, rules }: { title: string; hint: string; rules: Rule[] }) {
+function RuleList({
+  title,
+  hint,
+  rules,
+}: {
+  title: string;
+  hint: string;
+  rules: Rule[];
+}) {
   return (
     <div className="sched-section">
       <div>
@@ -271,67 +324,77 @@ function RuleList({ title, hint, rules }: { title: string; hint: string; rules: 
         </ul>
       )}
     </div>
-  )
+  );
 }
 
 const GENERATE_ERRORS: Record<string, string> = {
-  ai_not_configured: 'O servidor está sem a chave da IA. Não dá para gerar o algoritmo agora.',
-  generation_running: 'Já existe uma geração em andamento.',
-  nothing_to_generate: 'O algoritmo já está pronto.',
-}
+  ai_not_configured:
+    "O servidor está sem a chave da IA. Não dá para gerar o algoritmo agora.",
+  generation_running: "Já existe uma geração em andamento.",
+  nothing_to_generate: "O algoritmo já está pronto.",
+};
 
-function AlgorithmStep({ monthId, onReady }: { monthId: number; onReady: () => void }) {
-  const forbidden = useForbidden()
-  const [state, setState] = useState<AlgorithmState | null>(null)
-  const [loadError, setLoadError] = useState(false)
-  const [starting, setStarting] = useState(false)
-  const [error, setError] = useState('')
+function AlgorithmStep({
+  monthId,
+  onReady,
+}: {
+  monthId: number;
+  onReady: () => void;
+}) {
+  const forbidden = useForbidden();
+  const [state, setState] = useState<AlgorithmState | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState("");
 
   const load = useCallback(
     (signal?: AbortSignal) =>
       getAlgorithmState(signal)
         .then((s) => {
-          setState(s)
-          setLoadError(false)
+          setState(s);
+          setLoadError(false);
         })
         .catch((err: unknown) => {
-          if (!signal?.aborted && !forbidden(err)) setLoadError(true)
+          if (!signal?.aborted && !forbidden(err)) setLoadError(true);
         }),
     [forbidden],
-  )
+  );
 
   useEffect(() => {
-    const ctrl = new AbortController()
-    load(ctrl.signal)
-    return () => ctrl.abort()
-  }, [load])
+    const ctrl = new AbortController();
+    load(ctrl.signal);
+    return () => ctrl.abort();
+  }, [load]);
 
   // Gerando: consulta de novo até terminar (o admin pode sair e voltar depois).
-  const generating = state?.action === 'generating'
+  const generating = state?.action === "generating";
   useEffect(() => {
-    if (!generating) return
-    const ctrl = new AbortController()
-    const timer = setInterval(() => load(ctrl.signal), POLL_MS)
+    if (!generating) return;
+    const ctrl = new AbortController();
+    const timer = setInterval(() => load(ctrl.signal), POLL_MS);
     return () => {
-      clearInterval(timer)
-      ctrl.abort()
-    }
-  }, [generating, load])
+      clearInterval(timer);
+      ctrl.abort();
+    };
+  }, [generating, load]);
 
   const generate = async () => {
-    setStarting(true)
-    setError('')
+    setStarting(true);
+    setError("");
     try {
-      setState(await generateAlgorithm(monthId))
+      setState(await generateAlgorithm(monthId));
     } catch (err) {
-      if (forbidden(err)) return
-      const code = err instanceof ApiError ? err.code : ''
-      setError(GENERATE_ERRORS[code] ?? 'Não foi possível começar a geração. Tente de novo.')
-      load()
+      if (forbidden(err)) return;
+      const code = err instanceof ApiError ? err.code : "";
+      setError(
+        GENERATE_ERRORS[code] ??
+          "Não foi possível começar a geração. Tente de novo.",
+      );
+      load();
     } finally {
-      setStarting(false)
+      setStarting(false);
     }
-  }
+  };
 
   return (
     <section className="wiz-page" aria-labelledby="wiz-p3">
@@ -346,39 +409,60 @@ function AlgorithmStep({ monthId, onReady }: { monthId: number; onReady: () => v
       {!state && !loadError && <p className="sched-muted">Carregando…</p>}
       {state && (
         <>
-          <AlgorithmPanel state={state} starting={starting} onGenerate={generate} onReady={onReady} />
+          <AlgorithmPanel
+            state={state}
+            starting={starting}
+            onGenerate={generate}
+            onReady={onReady}
+          />
           {error && (
             <p className="sched-error" role="alert">
               {error}
             </p>
           )}
           <section className="sched-card">
-            <RuleList title="Valem sempre" hint="Formam o algoritmo base" rules={state.generalRules} />
-            <RuleList title="Só nesta escala" hint="Formam o complemento deste mês" rules={state.temporaryRules} />
+            <RuleList
+              title="Valem sempre"
+              hint="Formam o algoritmo base"
+              rules={state.generalRules}
+            />
+            <RuleList
+              title="Só nesta escala"
+              hint="Formam o complemento deste mês"
+              rules={state.temporaryRules}
+            />
           </section>
         </>
       )}
     </section>
-  )
+  );
 }
 
-type PanelProps = { state: AlgorithmState; starting: boolean; onGenerate: () => void; onReady: () => void }
+type PanelProps = {
+  state: AlgorithmState;
+  starting: boolean;
+  onGenerate: () => void;
+  onReady: () => void;
+};
 
 /** O quadro com a única ação da página: gerar, gerar o complemento, aguardar ou avançar. */
 function AlgorithmPanel({ state, starting, onGenerate, onReady }: PanelProps) {
-  const { action } = state
+  const { action } = state;
 
-  if (action === 'generating') {
-    const what = state.running?.kind === 'complement' ? 'o complemento' : 'o algoritmo'
+  if (action === "generating") {
+    const what =
+      state.running?.kind === "complement" ? "o complemento" : "o algoritmo";
     return (
       <div className="wiz-panel" role="status">
         <p className="wiz-panel-title">🤖 Gerando {what}…</p>
-        <p className="sched-muted">Leva alguns minutos. Você pode sair desta página: a geração continua.</p>
+        <p className="sched-muted">
+          Leva alguns minutos. Você pode sair desta página: a geração continua.
+        </p>
       </div>
-    )
+    );
   }
 
-  if (action === 'ready') {
+  if (action === "ready") {
     return (
       <div className="wiz-panel wiz-panel-ok">
         <p className="wiz-panel-title">✓ Algoritmo pronto</p>
@@ -387,82 +471,104 @@ function AlgorithmPanel({ state, starting, onGenerate, onReady }: PanelProps) {
           Próximo ›
         </button>
       </div>
-    )
+    );
   }
 
-  const complement = action === 'generate_complement'
-  const current = complement ? state.complement?.version : state.base.version
-  const failed = current?.status === 'failed'
+  const complement = action === "generate_complement";
+  const current = complement ? state.complement?.version : state.base.version;
+  const failed = current?.status === "failed";
   const text = complement
-    ? 'As regras temporárias deste mês ainda não têm complemento do algoritmo.'
+    ? "As regras temporárias deste mês ainda não têm complemento do algoritmo."
     : state.base.version
-      ? 'As regras gerais mudaram desde o último algoritmo.'
-      : 'Ainda não existe algoritmo para as regras gerais.'
-  const label = failed ? 'Tentar de novo' : complement ? 'Gerar complemento' : 'Gerar algoritmo'
+      ? "As regras gerais mudaram desde o último algoritmo."
+      : "Ainda não existe algoritmo para as regras gerais.";
+  const label = failed
+    ? "Tentar de novo"
+    : complement
+      ? "Gerar complemento"
+      : "Gerar algoritmo";
 
   return (
-    <div className={`wiz-panel${failed ? ' wiz-panel-error' : ''}`}>
-      <p className="wiz-panel-title">{failed ? '✕ A última geração falhou' : `🤖 ${text}`}</p>
+    <div className={`wiz-panel${failed ? " wiz-panel-error" : ""}`}>
+      <p className="wiz-panel-title">
+        {failed ? "✕ A última geração falhou" : `🤖 ${text}`}
+      </p>
       {failed && <p className="wiz-failure">{current?.failure}</p>}
       {!state.aiConfigured ? (
-        <p className="sched-error">O servidor está sem a chave da IA. Não dá para gerar o algoritmo agora.</p>
+        <p className="sched-error">
+          O servidor está sem a chave da IA. Não dá para gerar o algoritmo
+          agora.
+        </p>
       ) : (
-        <button type="button" className="button-primary" onClick={onGenerate} disabled={starting}>
-          {starting ? 'Começando…' : label}
+        <button
+          type="button"
+          className="button-primary"
+          onClick={onGenerate}
+          disabled={starting}
+        >
+          {starting ? "Começando…" : label}
         </button>
       )}
     </div>
-  )
+  );
 }
 
 // --- Página 4 ---
 
 /** Agrupa os eventos (já em ordem de chegada) por dia: [["2026-10-04", [...]], ...]. */
 function groupByDay(events: DraftEvent[]): [string, DraftEvent[]][] {
-  const days = new Map<string, DraftEvent[]>()
+  const days = new Map<string, DraftEvent[]>();
   for (const ev of events) {
-    const day = ev.arrivesAt.slice(0, 10)
-    days.set(day, [...(days.get(day) ?? []), ev])
+    const day = ev.arrivesAt.slice(0, 10);
+    days.set(day, [...(days.get(day) ?? []), ev]);
   }
-  return [...days]
+  return [...days];
 }
 
-function ResultStep({ monthId, onBack }: { monthId: number; onBack: () => void }) {
-  const forbidden = useForbidden()
-  const [draft, setDraft] = useState<ScheduleDraft | null>(null)
-  const [result, setResult] = useState<BuildResult | null>(null)
-  const [building, setBuilding] = useState(false)
-  const [notReady, setNotReady] = useState(false)
-  const [error, setError] = useState('')
+function ResultStep({
+  monthId,
+  onBack,
+}: {
+  monthId: number;
+  onBack: () => void;
+}) {
+  const forbidden = useForbidden();
+  const [draft, setDraft] = useState<ScheduleDraft | null>(null);
+  const [result, setResult] = useState<BuildResult | null>(null);
+  const [building, setBuilding] = useState(false);
+  const [notReady, setNotReady] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    const ctrl = new AbortController()
+    const ctrl = new AbortController();
     getScheduleDraft(monthId, ctrl.signal)
       .then(setDraft)
       .catch((err: unknown) => {
-        if (!ctrl.signal.aborted && !forbidden(err)) setError('Não foi possível carregar o rascunho. Tente de novo.')
-      })
-    return () => ctrl.abort()
-  }, [monthId, forbidden])
+        if (!ctrl.signal.aborted && !forbidden(err))
+          setError("Não foi possível carregar o rascunho. Tente de novo.");
+      });
+    return () => ctrl.abort();
+  }, [monthId, forbidden]);
 
   const build = async () => {
-    setBuilding(true)
-    setError('')
-    setNotReady(false)
+    setBuilding(true);
+    setError("");
+    setNotReady(false);
     try {
-      const res = await buildSchedule(monthId)
-      setResult(res)
-      setDraft(res.draft)
+      const res = await buildSchedule(monthId);
+      setResult(res);
+      setDraft(res.draft);
     } catch (err) {
-      if (forbidden(err)) return
-      if (err instanceof ApiError && err.code === 'algorithm_not_ready') setNotReady(true)
-      else setError('Não foi possível montar a escala. Tente de novo.')
+      if (forbidden(err)) return;
+      if (err instanceof ApiError && err.code === "algorithm_not_ready")
+        setNotReady(true);
+      else setError("Não foi possível montar a escala. Tente de novo.");
     } finally {
-      setBuilding(false)
+      setBuilding(false);
     }
-  }
+  };
 
-  const generated = draft?.source != null
+  const generated = draft?.source != null;
 
   return (
     <section className="wiz-page" aria-labelledby="wiz-p4">
@@ -484,7 +590,9 @@ function ResultStep({ monthId, onBack }: { monthId: number; onBack: () => void }
             ))}
           </ul>
           <p className="sched-muted">
-            {generated ? 'O rascunho anterior continua como estava.' : 'Nenhum rascunho foi gravado.'}
+            {generated
+              ? "O rascunho anterior continua como estava."
+              : "Nenhum rascunho foi gravado."}
           </p>
         </div>
       )}
@@ -502,8 +610,17 @@ function ResultStep({ monthId, onBack }: { monthId: number; onBack: () => void }
         </p>
       )}
 
-      <button type="button" className="button-primary" onClick={build} disabled={building}>
-        {building ? 'Montando…' : generated ? 'Montar de novo' : 'Montar a escala'}
+      <button
+        type="button"
+        className="button-primary"
+        onClick={build}
+        disabled={building}
+      >
+        {building
+          ? "Montando…"
+          : generated
+            ? "Montar de novo"
+            : "Montar a escala"}
       </button>
 
       {generated && draft && (
@@ -518,7 +635,8 @@ function ResultStep({ monthId, onBack }: { monthId: number; onBack: () => void }
                     <p className="wiz-team-event">
                       <strong>{ev.name}</strong>
                       <span className="sched-item-hint">
-                        {ev.arrivesAt.slice(11, 16)} às {ev.leavesAt.slice(11, 16)}
+                        {ev.arrivesAt.slice(11, 16)} às{" "}
+                        {ev.leavesAt.slice(11, 16)}
                       </span>
                     </p>
                     {ev.people.length === 0 ? (
@@ -527,10 +645,17 @@ function ResultStep({ monthId, onBack }: { monthId: number; onBack: () => void }
                       <ul className="wiz-chips">
                         {/* O coordenador primeiro, depois os demais na ordem do time. */}
                         {[...ev.people]
-                          .sort((x, y) => Number(y.id === ev.coordinatorId) - Number(x.id === ev.coordinatorId))
+                          .sort(
+                            (x, y) =>
+                              Number(y.id === ev.coordinatorId) -
+                              Number(x.id === ev.coordinatorId),
+                          )
                           .map((p) =>
                             p.id === ev.coordinatorId ? (
-                              <li key={p.id} className="wiz-chip wiz-chip-coord">
+                              <li
+                                key={p.id}
+                                className="wiz-chip wiz-chip-coord"
+                              >
                                 {p.name} <abbr title="Coordenador">(C)</abbr>
                               </li>
                             ) : (
@@ -551,24 +676,28 @@ function ResultStep({ monthId, onBack }: { monthId: number; onBack: () => void }
 
       {generated && draft && <LeftOut people={draft.leftOut ?? []} />}
     </section>
-  )
+  );
 }
 
 /** Grupos de quem ficou fora, na ordem em que interessam ao admin. */
 const LEFT_OUT_GROUPS: { group: LeftOutGroup; title: string }[] = [
-  { group: 'not_scheduled', title: 'Tiveram folga' },
-  { group: 'unavailable_all', title: 'Não puderam em nenhum evento' },
-  { group: 'not_answered', title: 'Não responderam' },
-]
+  { group: "not_scheduled", title: "Tiveram folga" },
+  { group: "unavailable_all", title: "Não puderam em nenhum evento" },
+  { group: "not_answered", title: "Não responderam" },
+];
 
 function LeftOut({ people }: { people: LeftOutPerson[] }) {
   return (
     <section className="sched-card">
       <h3 className="wiz-subtitle">Fora da escala ({people.length})</h3>
-      {people.length === 0 && <p className="sched-muted">Todos os voluntários ativos estão na escala.</p>}
+      {people.length === 0 && (
+        <p className="sched-muted">
+          Todos os voluntários ativos estão na escala.
+        </p>
+      )}
       {LEFT_OUT_GROUPS.map(({ group, title }) => {
-        const list = people.filter((p) => p.group === group)
-        if (list.length === 0) return null
+        const list = people.filter((p) => p.group === group);
+        if (list.length === 0) return null;
         return (
           <div key={group} className="wiz-day">
             <h4 className="wiz-day-title">
@@ -582,10 +711,10 @@ function LeftOut({ people }: { people: LeftOutPerson[] }) {
               ))}
             </ul>
           </div>
-        )
+        );
       })}
     </section>
-  )
+  );
 }
 
-export default ScheduleWizardPage
+export default ScheduleWizardPage;
