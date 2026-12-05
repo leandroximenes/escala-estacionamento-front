@@ -693,11 +693,14 @@ function ResultStep({
   );
 }
 
-/** Grupos de quem ficou fora, na ordem em que interessam ao admin. */
-const LEFT_OUT_GROUPS: { group: LeftOutGroup; title: string }[] = [
-  { group: "not_scheduled", title: "Tiveram folga" },
-  { group: "unavailable_all", title: "Não puderam em nenhum evento" },
-  { group: "not_answered", title: "Não responderam" },
+/**
+ * Grupos de quem ficou fora, na ordem em que interessam ao admin. Quem não
+ * foi escalado e quem não pôde em nenhum evento ficam juntos: o app ainda não
+ * sabe o motivo de cada um (folga, indisponível, dispensado por regra).
+ */
+const LEFT_OUT_GROUPS: { groups: LeftOutGroup[]; title?: string }[] = [
+  { groups: ["not_scheduled", "unavailable_all"] }, // sem subtítulo: é o "Fora da escala" da seção
+  { groups: ["not_answered"], title: "Não responderam" },
 ];
 
 function LeftOut({ people }: { people: LeftOutPerson[] }) {
@@ -709,14 +712,16 @@ function LeftOut({ people }: { people: LeftOutPerson[] }) {
           Todos os voluntários ativos estão na escala.
         </p>
       )}
-      {LEFT_OUT_GROUPS.map(({ group, title }) => {
-        const list = people.filter((p) => p.group === group);
+      {LEFT_OUT_GROUPS.map(({ groups, title }) => {
+        const list = people.filter((p) => groups.includes(p.group));
         if (list.length === 0) return null;
         return (
-          <div key={group} className="wiz-day">
-            <h4 className="wiz-day-title">
-              {title} ({list.length})
-            </h4>
+          <div key={groups.join()} className="wiz-day">
+            {title && (
+              <h4 className="wiz-day-title">
+                {title} ({list.length})
+              </h4>
+            )}
             <ul className="wiz-chips">
               {list.map((p) => (
                 <li key={p.id} className="wiz-chip wiz-chip-out">
