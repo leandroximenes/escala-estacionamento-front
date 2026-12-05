@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.13.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.12.0...v1.13.0) (2026-12-05)
+
+### Features
+
+* **claude:** Update CLAUDE.md to enhance the "Gerar escala" and "Passo a passo da escala" sections with additional details on the menu item status and navigation icons for each step, improving clarity for admin users. ([9a98e8d](https://github.com/leandroximenes/escala-estacionamento-front/commit/9a98e8de7954426d59a333ded9c11d38dfa77440))
+* **event:** Introduce MonthEvent type with min and max volunteer limits; update EventFormPage to handle team size inputs and validations; enhance MonthPage to display team size in event hints; style adjustments for team size display in CSS. ([530e2aa](https://github.com/leandroximenes/escala-estacionamento-front/commit/530e2aa227d81bb6702d4f518cb7e719d6c249e8))
+* **schedule:** Add scheduleBuiltAt field to MonthSummary type and update MonthFormPage and ScheduleListPage to reflect schedule status with visual indicators; enhance styling for better user experience. ([dd66c88](https://github.com/leandroximenes/escala-estacionamento-front/commit/dd66c8859b9a92e8b886e0708d3e64923d740f3f))
+
+### Bug Fixes
+
+* **schedule:** merge left-out groups into "Fora da escala" ([ac5903e](https://github.com/leandroximenes/escala-estacionamento-front/commit/ac5903e8c785b10811fa76bc93c2aa66a7030d05))
+
 ## [1.12.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.11.0...v1.12.0) (2026-12-05)
 
 ### Features
