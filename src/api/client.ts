@@ -68,6 +68,9 @@ export type Question = { id: number; text: string; answerType: AnswerType }
  */
 export type ScheduleEvent = { id: number; name: string; arrivesAt: string; leavesAt: string; classic: boolean }
 
+/** Evento como o admin vê: com o tamanho do time (1–99, contando o coordenador). */
+export type MonthEvent = ScheduleEvent & { minVolunteers: number; maxVolunteers: number }
+
 export type MonthSummary = {
   id: number
   year: number
@@ -84,7 +87,7 @@ export type Month = {
   votingStartsOn: string
   votingEndsOn: string
   questions: Question[] // ordem de criação
-  events: ScheduleEvent[] // pela chegada
+  events: MonthEvent[] // pela chegada
 }
 
 /** Pergunta no formulário do mês: sem id = nova; com id = atualizar. */
@@ -100,7 +103,7 @@ export type MonthInput = {
 
 export type MonthUpdate = Omit<MonthInput, 'year' | 'month'>
 
-export type EventInput = Omit<ScheduleEvent, 'id'>
+export type EventInput = Omit<MonthEvent, 'id'>
 
 // --- Disponibilidade (qualquer usuário logado) ---
 

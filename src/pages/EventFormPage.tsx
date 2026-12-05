@@ -7,13 +7,26 @@ import { addDays, daysInMonth, monthTitle, shortDate, splitDateTime, toISODate }
 import './MonthsPage.css'
 
 /**
- * Eventos que se repetem todo mês: um toque preenche o nome e os horários
- * padrão. Tudo continua editável depois.
+ * Eventos que se repetem todo mês: um toque preenche o nome, os horários e
+ * o tamanho do time padrão. Tudo continua editável depois.
  */
+/** Tamanho do time com que um evento novo começa (mínimo e máximo). */
+const DEFAULT_TEAM = 4
+
 const SUGGESTIONS = [
-  { name: '1ª Celebração de Domingo', arrive: '07:30', leave: '10:45' },
-  { name: '2ª Celebração de Domingo', arrive: '10:30', leave: '13:30' },
+  { name: '1ª Celebração de Domingo', arrive: '07:30', leave: '10:45', min: DEFAULT_TEAM, max: DEFAULT_TEAM },
+  { name: '2ª Celebração de Domingo', arrive: '10:30', leave: '13:30', min: DEFAULT_TEAM, max: DEFAULT_TEAM },
 ]
+
+/** Limite do tamanho do time aceito pela API. */
+const MAX_TEAM = 99
+
+/** Erro local de um limite do time ("" = vazio); undefined quando está certo. */
+function teamSizeError(value: string): string | undefined {
+  if (value.trim() === '') return 'required'
+  const n = Number(value)
+  return Number.isInteger(n) && n >= 1 && n <= MAX_TEAM ? undefined : 'invalid'
+}
 
 const MESSAGES: Record<string, Record<string, string>> = {
   name: { required: 'Informe o nome do evento.', invalid: 'Use no máximo 255 caracteres.' },
@@ -24,11 +37,18 @@ const MESSAGES: Record<string, Record<string, string>> = {
     invalid: 'Horário inválido.',
     before_arrival: 'A saída precisa ser depois da chegada.',
   },
+  minVolunteers: { required: 'Informe o mínimo.', invalid: `Use um número de 1 a ${MAX_TEAM}.` },
+  maxVolunteers: {
+    required: 'Informe o máximo.',
+    invalid: `Use um número de 1 a ${MAX_TEAM}.`,
+    below_min: 'O máximo não pode ser menor que o mínimo.',
+  },
 }
 
 /**
- * /meses/:id/eventos/novo e /meses/:id/eventos/:eventId: nome, dia, chegada e
- * saída. Saída antes da chegada = dia seguinte (ex.: Ano Novo, 22:00 → 01:00).
+ * /meses/:id/eventos/novo e /meses/:id/eventos/:eventId: nome, dia, chegada,
+ * saída e tamanho do time. Saída antes da chegada = dia seguinte (ex.: Ano
+ * Novo, 22:00 → 01:00).
  */
 function EventFormPage() {
   const { id, eventId } = useParams()
@@ -44,6 +64,9 @@ function EventFormPage() {
   const [day, setDay] = useState('') // YYYY-MM-DD
   const [arrive, setArrive] = useState('') // HH:MM
   const [leave, setLeave] = useState('') // HH:MM
+  // Tamanho do time, como digitado (o padrão num evento novo).
+  const [minTeam, setMinTeam] = useState(String(DEFAULT_TEAM))
+  const [maxTeam, setMaxTeam] = useState(String(DEFAULT_TEAM))
   const [errors, setErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -62,6 +85,8 @@ function EventFormPage() {
         setDay(a.date)
         setArrive(a.time)
         setLeave(splitDateTime(ev.leavesAt).time)
+        setMinTeam(String(ev.minVolunteers))
+        setMaxTeam(String(ev.maxVolunteers))
       })
       .catch((err: unknown) => {
         if (err instanceof ApiError && (err.status === 404 || err.status === 400)) return setNotFound(true)
@@ -81,7 +106,12 @@ function EventFormPage() {
     if (!day) local.day = 'required'
     if (!arrive) local.arrive = 'required'
     if (!leave) local.leave = 'required'
-    if (Object.keys(local).length > 0) {
+    local.minVolunteers = teamSizeError(minTeam)
+    local.maxVolunteers = teamSizeError(maxTeam)
+    if (!local.minVolunteers && !local.maxVolunteers && Number(maxTeam) < Number(minTeam)) {
+      local.maxVolunteers = 'below_min'
+    }
+    if (Object.values(local).some(Boolean)) {
       setErrors(local)
       return
     }
@@ -92,7 +122,14 @@ function EventFormPage() {
     // destaca o botão): é o que agrupa as celebrações por domingo na tela de
     // disponibilidade.
     const classic = SUGGESTIONS.some((s) => s.name === name.trim())
-    const input = { name, arrivesAt: `${day}T${arrive}`, leavesAt: `${leaveDate}T${leave}`, classic }
+    const input = {
+      name,
+      arrivesAt: `${day}T${arrive}`,
+      leavesAt: `${leaveDate}T${leave}`,
+      classic,
+      minVolunteers: Number(minTeam),
+      maxVolunteers: Number(maxTeam),
+    }
     try {
       if (editingId !== null) await updateEvent(monthId, editingId, input)
       else await createEvent(monthId, input)
@@ -106,6 +143,8 @@ function EventFormPage() {
           day: f.arrivesAt === 'out_of_month' ? 'out_of_month' : undefined,
           arrive: f.arrivesAt && f.arrivesAt !== 'out_of_month' ? f.arrivesAt : undefined,
           leave: f.leavesAt,
+          minVolunteers: f.minVolunteers,
+          maxVolunteers: f.maxVolunteers,
         })
       } else if (err instanceof ApiError && err.status === 404) {
         setFormError('Este evento não foi encontrado. Volte para o mês e recarregue.')
@@ -147,7 +186,7 @@ function EventFormPage() {
             <div className="sched-presets" role="group" aria-labelledby={`${formId}-presets`}>
               <div className="sched-presets-label" id={`${formId}-presets`}>
                 <strong>Pré-definidos</strong>
-                <span>preenche nome e horários</span>
+                <span>preenche nome, horários e time</span>
               </div>
               {SUGGESTIONS.map((s) => (
                 <button
@@ -159,6 +198,8 @@ function EventFormPage() {
                     setName(s.name)
                     setArrive(s.arrive)
                     setLeave(s.leave)
+                    setMinTeam(String(s.min))
+                    setMaxTeam(String(s.max))
                   }}
                 >
                   <span className="sched-preset-name">{s.name}</span>
@@ -224,6 +265,41 @@ function EventFormPage() {
               />
               {nextDay && <p className="sched-field-hint">Termina no dia seguinte ({shortDate(leaveDate)}).</p>}
               {fieldError('leave')}
+            </div>
+
+            {/* Tamanho do time, contando o coordenador: mínimo e máximo lado a lado. */}
+            <div className="sched-team" role="group" aria-labelledby={`${formId}-team`}>
+              <span className="sched-team-label" id={`${formId}-team`}>
+                Voluntários no time
+              </span>
+              <label className="sched-field">
+                <span>Mínimo</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={MAX_TEAM}
+                  value={minTeam}
+                  onChange={(e) => setMinTeam(e.target.value)}
+                  aria-invalid={!!errors.minVolunteers}
+                  aria-describedby={describedBy('minVolunteers')}
+                />
+                {fieldError('minVolunteers')}
+              </label>
+              <label className="sched-field">
+                <span>Máximo</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={MAX_TEAM}
+                  value={maxTeam}
+                  onChange={(e) => setMaxTeam(e.target.value)}
+                  aria-invalid={!!errors.maxVolunteers}
+                  aria-describedby={describedBy('maxVolunteers')}
+                />
+                {fieldError('maxVolunteers')}
+              </label>
             </div>
           </section>
 
