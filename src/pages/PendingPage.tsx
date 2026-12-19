@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router'
 import { ApiError, getPending, type PendingList } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import Avatar from '../components/Avatar'
+import OpenSwaps from '../components/OpenSwaps'
 import PageHeader from '../components/PageHeader'
+import PendingSection from '../components/PendingSection'
 import { dayMonth, monthTitle } from '../components/scheduleFormat'
 import { pendingReminder, signupReminder, whatsappLink } from '../components/whatsapp'
 import './AdminPage.css'
@@ -12,7 +14,7 @@ import './PendingPage.css'
 
 /**
  * /pendencias (só admin): quem ainda não respondeu os formulários em votação
- * e quem ainda não finalizou o cadastro.
+ * e quem ainda não finalizou o cadastro. Antes, as trocas aguardando resposta.
  */
 function PendingPage() {
   const { state } = useAuth()
@@ -40,6 +42,8 @@ function PendingPage() {
     <main className="admin">
       <PageHeader title="Pendências" backTo="/" />
 
+      {me && <OpenSwaps myId={me.id} />}
+
       {loadError && (
         <p className="admin-error" role="alert">
           Não foi possível carregar as pendências. Tente de novo.
@@ -50,15 +54,12 @@ function PendingPage() {
       {months?.length === 0 && <p className="pending-empty">Nenhuma votação aberta no momento.</p>}
 
       {months?.map((m) => (
-        <section key={m.id} className="pending-month" aria-labelledby={`pending-${m.id}`}>
-          <h2 id={`pending-${m.id}`} className="pending-title">
-            {monthTitle(m.year, m.month)}
-          </h2>
-          <p className="pending-subtitle">
-            Votação até {dayMonth(m.votingEndsOn)}
-            {m.pendingCount > 0 && ` · faltam ${m.pendingCount}`}
-          </p>
-
+        <PendingSection
+          key={m.id}
+          title={monthTitle(m.year, m.month)}
+          subtitle={`Votação até ${dayMonth(m.votingEndsOn)}${m.pendingCount > 0 ? ` · faltam ${m.pendingCount}` : ''}`}
+          defaultOpen={m.pendingCount === 0} // só a frase "Todos responderam"
+        >
           {m.pendingCount === 0 ? (
             <p className="pending-done">Todos responderam ✓</p>
           ) : (
@@ -93,15 +94,11 @@ function PendingPage() {
               })}
             </ul>
           )}
-        </section>
+        </PendingSection>
       ))}
 
       {incomplete.length > 0 && (
-        <section className="pending-month" aria-labelledby="pending-signup">
-          <h2 id="pending-signup" className="pending-title">
-            Cadastro não finalizado
-          </h2>
-          <p className="pending-subtitle">faltam {incomplete.length}</p>
+        <PendingSection title="Cadastro não finalizado" subtitle={`faltam ${incomplete.length}`}>
           <ul className="admin-list">
             {incomplete.map((u) => {
               const isMe = u.id === me?.id
@@ -133,7 +130,7 @@ function PendingPage() {
               )
             })}
           </ul>
-        </section>
+        </PendingSection>
       )}
     </main>
   )

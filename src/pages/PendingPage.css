@@ -1,21 +1,60 @@
-/* /pendencias: um bloco por formulário em votação. A lista e os botões
+/* /pendencias: uma sanfona por tipo de pendência. A lista e os botões
    reaproveitam AdminPage.css (admin-list, admin-user, icon-button). */
-.pending-month {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+.pending-section {
   width: 100%;
   max-width: 32rem;
+}
+
+.pending-section > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.1);
+  list-style: none;
+  cursor: pointer;
+}
+
+.pending-section > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pending-section > summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.pending-summary-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pending-chevron {
+  flex: none;
+  color: var(--muted);
+  font-size: 1.5rem;
+}
+
+.pending-section[open] > summary .pending-chevron {
+  transform: rotate(90deg);
+}
+
+.pending-body {
+  padding-top: 0.5rem;
 }
 
 .pending-title {
   margin: 0;
   color: var(--primary);
-  font-size: 1.25rem;
+  font-size: 1.125rem;
 }
 
 .pending-subtitle {
-  margin: 0 0 0.25rem;
   color: var(--muted);
 }
 

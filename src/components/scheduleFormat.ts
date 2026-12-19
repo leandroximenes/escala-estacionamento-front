@@ -60,6 +60,17 @@ export const dayMonth = (iso: string) => shortDate(iso).slice(0, 5)
 /** "2026-12-06" → "Domingo, 06/12" */
 export const weekdayDayMonth = (iso: string) => `${capitalize(WEEKDAYS[weekday(iso)])}, ${dayMonth(iso)}`
 
+/** Evento no meio de uma frase: "domingo, 06/12 às 07:30" */
+export const eventWhen = ({ arrivesAt }: { arrivesAt: string }) =>
+  `${WEEKDAYS[weekday(arrivesAt.slice(0, 10))]}, ${dayMonth(arrivesAt.slice(0, 10))} às ${arrivesAt.slice(11, 16)}`
+
+/** Agora em Brasília, como os horários dos eventos ("2026-12-06T07:30"): dá para comparar como texto. */
+export const brasiliaNow = () =>
+  // O formato sueco é o ISO com espaço: "2026-12-06 07:30".
+  new Date()
+    .toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' })
+    .replace(' ', 'T')
+
 /** "2026-12-06" → "domingo, 6" */
 export const dayLabel = (iso: string) => `${WEEKDAYS[weekday(iso)]}, ${Number(iso.slice(8, 10))}`
 

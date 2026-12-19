@@ -543,6 +543,69 @@ export function getMonthSchedule(signal?: AbortSignal): Promise<MonthSchedule> {
   return apiFetch<MonthSchedule>('/api/schedule', { signal })
 }
 
+// --- Trocas da escala ---
+
+/** Pessoa com o contato, para combinar a troca. */
+export type SwapPerson = {
+  id: number
+  name: string
+  pictureUrl: string | null
+  whatsapp: string | null // +55DDNNNNNNNNN
+}
+
+export type SwapEvent = { id: number; name: string; arrivesAt: string; leavesAt: string }
+
+/** cover: quem pode ir no meu lugar, na ordem da tela. events: outros eventos do mês e quem pode trocar comigo. */
+export type SwapOptions = { cover: SwapPerson[]; events: (SwapEvent & { people: SwapPerson[] })[] }
+
+/** closed: encerrado pelo sistema, porque a escala mudou. */
+export type SwapStatus = 'open' | 'accepted' | 'refused' | 'cancelled' | 'closed'
+
+export type Swap = {
+  id: number
+  status: SwapStatus
+  requester: SwapPerson
+  target: SwapPerson
+  fromEvent: SwapEvent // do solicitante
+  toEvent: SwapEvent | null // da outra pessoa; null = ela só vai no lugar dele
+  createdAt: string
+}
+
+/** received: abertos, feitos a mim. sent: os meus, abertos ou decididos que ainda não vi. */
+export type MySwaps = { received: Swap[]; sent: Swap[] }
+
+export type SwapInput = { fromEventId: number; targetId: number; toEventId: number | null }
+
+/** Erros: 409 not_scheduled, event_started. */
+export function getSwapOptions(eventId: number, signal?: AbortSignal): Promise<SwapOptions> {
+  return apiFetch<SwapOptions>(`/api/swaps/options?eventId=${eventId}`, { signal })
+}
+
+export function getMySwaps(signal?: AbortSignal): Promise<MySwaps> {
+  return apiFetch<MySwaps>('/api/swaps', { signal })
+}
+
+/** Erros: 409 swap_open, target_unavailable, event_started, not_scheduled. */
+export function createSwap(input: SwapInput): Promise<Swap> {
+  return apiFetch<Swap>('/api/swaps', { method: 'POST', body: input })
+}
+
+/** accept e refuse: quem recebeu. cancel e seen: quem pediu. Erros: 409 swap_closed, swap_outdated. */
+export function actOnSwap(id: number, action: 'accept' | 'refuse' | 'cancel' | 'seen'): Promise<void> {
+  return apiFetch<void>(`/api/swaps/${id}/${action}`, { method: 'POST' })
+}
+
+/** Pedidos abertos de todos. Só admin. */
+export async function getOpenSwaps(signal?: AbortSignal): Promise<Swap[]> {
+  const res = await apiFetch<{ swaps: Swap[] }>('/api/admin/swaps', { signal })
+  return res.swaps
+}
+
+/** O admin decide no lugar da pessoa. Erros: 409 swap_closed, swap_outdated. */
+export function decideSwapAsAdmin(id: number, action: 'accept' | 'refuse'): Promise<void> {
+  return apiFetch<void>(`/api/admin/swaps/${id}/${action}`, { method: 'POST' })
+}
+
 /** Encerra a sessão no backend. O token local é apagado mesmo se a chamada falhar. */
 export async function logout(): Promise<void> {
   try {
