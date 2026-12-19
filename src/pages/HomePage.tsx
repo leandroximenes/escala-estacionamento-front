@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext'
 import GoogleSignInButton from '../auth/GoogleSignInButton'
 import Avatar from '../components/Avatar'
 import MySchedule from '../components/MySchedule'
+import MySwaps from '../components/MySwaps'
 import './HomePage.css'
 
 // Itens do menu (☰) da home logada. Um item novo é só mais uma linha aqui;
@@ -17,6 +18,7 @@ const MENU: MenuItem[] = [
   { label: 'Meus dados', hint: 'Nome, nascimento e WhatsApp', to: '/meus-dados', icon: '👤' },
   { label: 'Minha disponibilidade', hint: 'Responder os formulários do mês', to: '/disponibilidade', icon: '🗓️' },
   { label: 'Escala do mês', hint: 'Quem serve em cada dia', to: '/escala-do-mes', icon: '🚗' },
+  { label: 'Trocar escala', hint: 'Combinar uma troca com alguém', to: '/trocar', icon: '🔁' },
   { label: 'Gerenciar equipe', hint: 'Papéis, situação e contato', to: '/equipe', icon: '👥', roles: ['admin'] },
   { label: 'Formulários', hint: 'Criar e editar formulários do mês', to: '/meses', icon: '📋', roles: ['admin'] },
   { label: 'Pendências', hint: 'Quem ainda não respondeu', to: '/pendencias', icon: '⏳', roles: ['admin'] },
@@ -41,6 +43,8 @@ function renderMenuItem(item: MenuItem) {
 function HomePage() {
   const { state, signOut } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [scheduleVersion, setScheduleVersion] = useState(0)
+  const reloadSchedule = () => setScheduleVersion((v) => v + 1)
 
   // Esc fecha o menu.
   useEffect(() => {
@@ -76,7 +80,9 @@ function HomePage() {
 
       {user ? (
         <main className="home-logged">
-          <MySchedule userId={user.id} />
+          <MySwaps onScheduleChange={reloadSchedule} />
+          {/* key nova remonta o componente, que busca os dias de novo. */}
+          <MySchedule key={scheduleVersion} userId={user.id} />
         </main>
       ) : (
         <main className="home">

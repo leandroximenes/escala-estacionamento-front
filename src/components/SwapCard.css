@@ -1,0 +1,77 @@
+/* Pedidos de troca: home, /trocar e /pendencias */
+.swap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 32rem;
+}
+
+.swap-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-left: 5px solid var(--primary);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.1);
+}
+
+.swap-title {
+  margin: 0;
+  color: var(--primary);
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+
+.swap-moves {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.swap-moves li {
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+}
+
+.swap-event-name,
+.swap-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.swap-error {
+  margin: 0;
+  color: var(--error);
+}
+
+/* Duas ações lado a lado, com a mesma largura */
+.swap-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.swap-actions > button {
+  flex: 1;
+}
+
+/* Quem falar no WhatsApp: nome à esquerda, ícone à direita */
+.swap-contact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+
+.swap-tag {
+  color: var(--muted);
+  font-size: 0.875rem;
+}

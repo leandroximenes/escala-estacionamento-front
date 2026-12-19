@@ -20,6 +20,7 @@ import RulesPage from './pages/RulesPage'
 import ScheduleWizardPage from './pages/ScheduleWizardPage'
 import ScheduleListPage from './pages/ScheduleListPage'
 import StatusPage from './pages/StatusPage'
+import SwapPage from './pages/SwapPage'
 import UserEditPage from './pages/UserEditPage'
 
 // BrowserRouter: URLs limpas (/status). Funciona ao recarregar porque, em
@@ -41,6 +42,7 @@ function App() {
             <Route path="/disponibilidade" element={<AvailabilityListPage />} />
             <Route path="/disponibilidade/:monthId" element={<AvailabilityFormPage />} />
             <Route path="/escala-do-mes" element={<MonthSchedulePage />} />
+            <Route path="/trocar" element={<SwapPage />} />
             <Route element={<AdminGate />}>
               <Route path="/equipe" element={<AdminPage />} />
               <Route path="/equipe/:id" element={<UserEditPage />} />

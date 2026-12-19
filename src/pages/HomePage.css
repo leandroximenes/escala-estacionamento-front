@@ -154,6 +154,9 @@
 
 /* Com a barra fixa, o conteúdo da home desce para não ficar por baixo dela */
 .home-logged {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
   width: 100%;
   max-width: 32rem;
   min-height: 100dvh;

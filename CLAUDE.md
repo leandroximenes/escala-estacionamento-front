@@ -25,19 +25,20 @@ Os nomes da primeira coluna são os que usamos na conversa para falar de cada te
 
 | Nome | Rota | Arquivo | Quem vê | O que tem |
 |---|---|---|---|---|
-| **Home** | `/` | `HomePage` | todos | Deslogada: logo e "Entrar com Google". Logada: foto, nome, menu ☰ por papel e os dias em que a pessoa está escalada (evento, horário e time; "Encerrado", esmaecido, até 24h depois da saída); sem dia escalado, o corpo fica vazio |
+| **Home** | `/` | `HomePage` | todos | Deslogada: logo e "Entrar com Google". Logada: foto, nome, menu ☰ por papel, pedidos de troca (recebidos, com "Aceitar" e "Recusar", e feitos, com "Cancelar" ou o resultado e "Entendi") e os dias em que a pessoa está escalada (evento, horário e time; "Encerrado", esmaecido, até 24h depois da saída); sem dia escalado, o corpo fica vazio |
 | **Cadastro** | `/cadastro` | `ProfilePage` | logado sem cadastro | Primeiro só o WhatsApp; com o número completo, busca o pré-cadastro e mostra nome, nascimento e sexo (preenchidos ou em branco) |
 | **Meus dados** | `/meus-dados` | `ProfilePage` | logado | Nome, nascimento, sexo e WhatsApp, para alterar depois |
 | **Minha disponibilidade** | `/disponibilidade` | `AvailabilityListPage` | logado | Todos os formulários, com selo "Em breve", "Pendente", "Respondido" ou "Encerrado"; o dispensado vê só a mensagem de dispensa |
 | **Responder formulário** | `/disponibilidade/:monthId` | `AvailabilityFormPage` | logado | "Pode servir em todos?" (Sim/Não), domingos agrupados com "Não posso", eventos "Especial", perguntas extras; fora da votação, só visualização; o dispensado vê só a mensagem de dispensa |
 | **Escala do mês** | `/escala-do-mes` | `MonthSchedulePage` | logado | Item do menu de todos: um mês por vez, entre todos os já montados, abrindo no atual (botões ‹ ›), com todos os eventos e times; sem quem ficou de fora |
+| **Trocar escala** | `/trocar`, `/trocar?evento=<id>` | `SwapPage` | logado | Item do menu de todos: 1) escolher um dia meu que ainda não começou (ou ver o pedido aberto dele); 2) aviso em destaque para combinar antes pelo WhatsApp ("Ciente…" ou "Cancelar"), sem a lista; 3) quem pode ir no lugar e, em "Trocar com outro dia", os outros eventos do mês com quem pode trocar, cada pessoa com WhatsApp; "Solicitar troca" a uma só pessoa, com confirmação; depois, "Avisar" pelo WhatsApp |
 | **Equipe** | `/equipe` | `AdminPage` | admin | Lista de usuários: barra da situação (verde ativo, amarela dispensado, cinza inativo), foto, nome ("ainda não entrou" nos pré-cadastrados), editar e WhatsApp |
 | **Editar usuário** | `/equipe/:id` | `UserEditPage` | admin | Papel, acesso ao app, "Na escala" (dispensa), "Pode coordenar" e "Preferência de time", gravação imediata |
 | **Lista de formulários** | `/meses` | `MonthsPage` | admin | Título "Formulários", botão "+ Novo formulário" e um item por mês |
 | **Formulário do mês** (criar/editar) | `/meses/novo`, `/meses/:id/editar` | `MonthFormPage` | admin | Mês/ano, início e término da votação, perguntas extras |
 | **Detalhe do formulário** | `/meses/:id` | `MonthPage` | admin | Um cartão: parte Detalhes (votação, perguntas, "Editar formulário"), linha divisória, parte Eventos ("+ Adicionar evento") |
 | **Formulário de evento** (criar/editar) | `/meses/:id/eventos/novo`, `/meses/:id/eventos/:eventId` | `EventFormPage` | admin | Nome, dia, chegada e saída |
-| **Pendências** | `/pendencias` | `PendingPage` | admin | Um bloco por formulário em votação: "Votação até DD/MM · faltam N" e quem não respondeu, com WhatsApp e mensagem de cobrança pronta; depois, "Cadastro não finalizado" |
+| **Pendências** | `/pendencias` | `PendingPage` | admin | Uma sanfona por tipo, com o total sempre visível (só "Trocas aguardando" começa aberta): "Trocas aguardando" (só se houver): os dois nomes, com o solicitante marcado, os eventos, WhatsApp, "Aceitar" e "Recusar"; Um bloco por formulário em votação: "Votação até DD/MM · faltam N" e quem não respondeu, com WhatsApp e mensagem de cobrança pronta; depois, "Cadastro não finalizado" |
 | **Regras da escala** | `/regras` | `RulesPage` | admin | Seções numeradas "Apenas para a próxima escala" (em destaque, só se houver) e "Regras gerais", com menções em destaque e "alterada em … por …"; "Desativadas" recolhida. "+ Adicionar regra" e "Editar" abrem o Formulário de regra |
 | **Formulário de regra** (criar/editar) | `/regras/nova`, `/regras/:id/editar` | `RuleFormPage` | admin | Texto com menções `@` (popup de pessoas acima do texto), contador N/1000, "Apenas para a próxima escala" e as pessoas citadas; ao salvar, volta para `/regras` |
 | **Gerar escala** | `/escala` | `ScheduleListPage` | admin | Item "Gerar escala" (✨) do menu: formulários do mais recente para o mais antigo, com o selo "Escala montada" (e "Montada em DD/MM") ou "Não montada"; tocar abre o Passo a passo da escala |
@@ -66,7 +67,7 @@ frontend/
     ├── vite-env.d.ts     ← tipos de import.meta.env (VITE_API_URL, VITE_GOOGLE_CLIENT_ID)
     ├── auth/             ← login com Google (redirecionamento), AuthProvider, guarda de rotas
     ├── components/       ← componentes reutilizáveis (Avatar, DatePicker, Switch, ConfirmDialog, Toast,
-    │                       MySchedule, TeamDays, PageHeader, BottomSheet, MonthPicker, TimePicker, RuleEditor,
+    │                       MySchedule, MySwaps, OpenSwaps, PendingSection, SwapCard, WhatsAppLink, TeamDays, PageHeader, BottomSheet, MonthPicker, TimePicker, RuleEditor,
     │                       MentionTextarea, RuleText)
     └── api/client.ts     ← chamadas à API (espelha ../backend/openapi.yaml) e token de sessão
 ```

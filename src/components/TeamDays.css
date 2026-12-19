@@ -67,11 +67,19 @@
   color: #fff;
 }
 
-/* O próprio usuário: negrito e contorno, que também aparece sobre o azul */
+/* O próprio usuário: negrito e borda mais grossa, por dentro, para o chip
+   não sair do alinhamento nem encostar no vizinho */
 .team-chip-me {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
   font-weight: 700;
+}
+
+/* Usuário e coordenador: sobre o azul, a linha de dentro é branca */
+.team-chip-coord.team-chip-me {
+  box-shadow:
+    inset 0 0 0 1px var(--primary),
+    inset 0 0 0 2.5px #fff;
 }
 
 .team-chip abbr {
@@ -93,7 +101,8 @@
 }
 
 .team-event-finished .team-chip-me {
-  outline-color: #94a3b8;
+  border-color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--muted);
 }
 
 .team-badge {
