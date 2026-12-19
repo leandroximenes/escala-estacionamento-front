@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.14.0...v1.15.0) (2026-12-19)
+
+### Features
+
+* **schedule:** Add MonthSchedulePage for viewing all team schedules by month and refactor MySchedule to use TeamDays ([7ae7a4b](https://github.com/leandroximenes/escala-estacionamento-front/commit/7ae7a4ba086a6cbd233dcb8a99afe3794406ee3b))
+* **schedule:** Display user's schedule on the home page with MySchedule component ([0e02746](https://github.com/leandroximenes/escala-estacionamento-front/commit/0e02746be53c301643869ad61980ebb0243488c9))
+
 ## [1.14.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.13.0...v1.14.0) (2026-12-05)
 
 ### Features
