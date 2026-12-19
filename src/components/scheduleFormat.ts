@@ -80,3 +80,13 @@ export function localDate(instant: string): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
+
+/** Agrupa os eventos (já em ordem de chegada) por dia: [["2026-10-04", [...]], ...]. */
+export function groupByDay<T extends { arrivesAt: string }>(events: T[]): [string, T[]][] {
+  const days = new Map<string, T[]>()
+  for (const ev of events) {
+    const day = ev.arrivesAt.slice(0, 10)
+    days.set(day, [...(days.get(day) ?? []), ev])
+  }
+  return [...days]
+}

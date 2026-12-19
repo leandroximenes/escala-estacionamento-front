@@ -516,6 +516,33 @@ export function getScheduleDraft(monthId: number, signal?: AbortSignal): Promise
   return apiFetch<ScheduleDraft>(`/api/admin/schedule/${monthId}/draft`, { signal })
 }
 
+/** Evento com o time escalado. finished: já passou do horário de saída. */
+export type TeamEvent = {
+  id: number
+  name: string
+  arrivesAt: string // YYYY-MM-DDTHH:MM
+  leavesAt: string
+  people: Person[]
+  coordinatorId: number | null
+  finished: boolean
+}
+
+/** Home: dias em que o usuário está escalado, pela chegada, até 24 horas depois da saída. */
+export async function getMySchedule(signal?: AbortSignal): Promise<TeamEvent[]> {
+  const res = await apiFetch<{ events: TeamEvent[] }>('/api/me/schedule', { signal })
+  return res.events
+}
+
+/** Mês com a escala montada: todos os eventos, pela chegada. */
+export type BuiltMonth = { year: number; month: number; events: TeamEvent[] }
+
+/** Todos os meses montados, em ordem cronológica. current: mês de hoje em Brasília, montado ou não. */
+export type MonthSchedule = { current: { year: number; month: number }; months: BuiltMonth[] }
+
+export function getMonthSchedule(signal?: AbortSignal): Promise<MonthSchedule> {
+  return apiFetch<MonthSchedule>('/api/schedule', { signal })
+}
+
 /** Encerra a sessão no backend. O token local é apagado mesmo se a chamada falhar. */
 export async function logout(): Promise<void> {
   try {

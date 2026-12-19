@@ -11,6 +11,7 @@ import HomePage from './pages/HomePage'
 import LoginCallbackPage from './pages/LoginCallbackPage'
 import MonthFormPage from './pages/MonthFormPage'
 import MonthPage from './pages/MonthPage'
+import MonthSchedulePage from './pages/MonthSchedulePage'
 import MonthsPage from './pages/MonthsPage'
 import PendingPage from './pages/PendingPage'
 import ProfilePage from './pages/ProfilePage'
@@ -39,6 +40,7 @@ function App() {
             <Route path="/meus-dados" element={<ProfilePage mode="edit" />} />
             <Route path="/disponibilidade" element={<AvailabilityListPage />} />
             <Route path="/disponibilidade/:monthId" element={<AvailabilityFormPage />} />
+            <Route path="/escala-do-mes" element={<MonthSchedulePage />} />
             <Route element={<AdminGate />}>
               <Route path="/equipe" element={<AdminPage />} />
               <Route path="/equipe/:id" element={<UserEditPage />} />
