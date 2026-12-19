@@ -30,6 +30,7 @@ Os nomes da primeira coluna são os que usamos na conversa para falar de cada te
 | **Meus dados** | `/meus-dados` | `ProfilePage` | logado | Nome, nascimento, sexo e WhatsApp, para alterar depois |
 | **Minha disponibilidade** | `/disponibilidade` | `AvailabilityListPage` | logado | Todos os formulários, com selo "Em breve", "Pendente", "Respondido" ou "Encerrado"; o dispensado vê só a mensagem de dispensa |
 | **Responder formulário** | `/disponibilidade/:monthId` | `AvailabilityFormPage` | logado | "Pode servir em todos?" (Sim/Não), domingos agrupados com "Não posso", eventos "Especial", perguntas extras; fora da votação, só visualização; o dispensado vê só a mensagem de dispensa |
+| **Escala do mês** | `/escala-do-mes` | `MonthSchedulePage` | logado | Item do menu de todos: um mês por vez, entre todos os já montados, abrindo no atual (botões ‹ ›), com todos os eventos e times; sem quem ficou de fora |
 | **Equipe** | `/equipe` | `AdminPage` | admin | Lista de usuários: barra da situação (verde ativo, amarela dispensado, cinza inativo), foto, nome ("ainda não entrou" nos pré-cadastrados), editar e WhatsApp |
 | **Editar usuário** | `/equipe/:id` | `UserEditPage` | admin | Papel, acesso ao app, "Na escala" (dispensa), "Pode coordenar" e "Preferência de time", gravação imediata |
 | **Lista de formulários** | `/meses` | `MonthsPage` | admin | Título "Formulários", botão "+ Novo formulário" e um item por mês |
@@ -65,7 +66,7 @@ frontend/
     ├── vite-env.d.ts     ← tipos de import.meta.env (VITE_API_URL, VITE_GOOGLE_CLIENT_ID)
     ├── auth/             ← login com Google (redirecionamento), AuthProvider, guarda de rotas
     ├── components/       ← componentes reutilizáveis (Avatar, DatePicker, Switch, ConfirmDialog, Toast,
-    │                       MySchedule, PageHeader, BottomSheet, MonthPicker, TimePicker, RuleEditor,
+    │                       MySchedule, TeamDays, PageHeader, BottomSheet, MonthPicker, TimePicker, RuleEditor,
     │                       MentionTextarea, RuleText)
     └── api/client.ts     ← chamadas à API (espelha ../backend/openapi.yaml) e token de sessão
 ```

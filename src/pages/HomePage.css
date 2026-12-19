@@ -256,3 +256,9 @@
 .menu-signout {
   margin-top: auto; /* "Sair" fica no fim do painel */
 }
+
+.home-error {
+  margin: 0;
+  color: var(--error);
+  text-align: center;
+}

@@ -1,0 +1,37 @@
+/* Escala do mês: troca de mês no topo */
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.month-nav h2 {
+  margin: 0;
+  color: var(--primary);
+  font-size: 1.25rem;
+}
+
+.month-nav button {
+  width: 2.75rem; /* alvo de toque */
+  height: 2.75rem;
+  border: 1px solid var(--primary);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--primary);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.month-nav button:disabled {
+  border-color: #cbd5e1;
+  background: transparent;
+  color: #94a3b8;
+  cursor: default;
+}
+
+.month-nav button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
