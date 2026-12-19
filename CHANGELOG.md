@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.16.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.15.0...v1.16.0) (2026-12-19)
+
+### Features
+
+* **swaps:** Add schedule swap system and UI components ([ea575a9](https://github.com/leandroximenes/escala-estacionamento-front/commit/ea575a94ede713efcdcfae18e8e15e1306ecb13b))
+
 ## [1.15.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.14.0...v1.15.0) (2026-12-19)
 
 ### Features
