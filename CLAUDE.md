@@ -25,7 +25,7 @@ Os nomes da primeira coluna são os que usamos na conversa para falar de cada te
 
 | Nome | Rota | Arquivo | Quem vê | O que tem |
 |---|---|---|---|---|
-| **Home** | `/` | `HomePage` | todos | Deslogada: logo e "Entrar com Google". Logada: foto, nome e menu ☰ por papel |
+| **Home** | `/` | `HomePage` | todos | Deslogada: logo e "Entrar com Google". Logada: foto, nome, menu ☰ por papel e os dias em que a pessoa está escalada (evento, horário e time; "Encerrado", esmaecido, até 24h depois da saída); sem dia escalado, o corpo fica vazio |
 | **Cadastro** | `/cadastro` | `ProfilePage` | logado sem cadastro | Primeiro só o WhatsApp; com o número completo, busca o pré-cadastro e mostra nome, nascimento e sexo (preenchidos ou em branco) |
 | **Meus dados** | `/meus-dados` | `ProfilePage` | logado | Nome, nascimento, sexo e WhatsApp, para alterar depois |
 | **Minha disponibilidade** | `/disponibilidade` | `AvailabilityListPage` | logado | Todos os formulários, com selo "Em breve", "Pendente", "Respondido" ou "Encerrado"; o dispensado vê só a mensagem de dispensa |
@@ -65,7 +65,7 @@ frontend/
     ├── vite-env.d.ts     ← tipos de import.meta.env (VITE_API_URL, VITE_GOOGLE_CLIENT_ID)
     ├── auth/             ← login com Google (redirecionamento), AuthProvider, guarda de rotas
     ├── components/       ← componentes reutilizáveis (Avatar, DatePicker, Switch, ConfirmDialog, Toast,
-    │                       PageHeader, BottomSheet, MonthPicker, TimePicker, RuleEditor,
+    │                       MySchedule, PageHeader, BottomSheet, MonthPicker, TimePicker, RuleEditor,
     │                       MentionTextarea, RuleText)
     └── api/client.ts     ← chamadas à API (espelha ../backend/openapi.yaml) e token de sessão
 ```
