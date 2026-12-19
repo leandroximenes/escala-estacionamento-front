@@ -1,0 +1,113 @@
+/* Home: dias em que o usuário está escalado */
+.my-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.my-day {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.my-day-title {
+  margin: 0;
+  color: var(--primary);
+  font-size: 1.125rem;
+}
+
+.my-event {
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.1);
+}
+
+.my-event-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.my-event-name {
+  margin: 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.my-event-time {
+  margin: 0.125rem 0 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Nomes do time em etiquetas; o coordenador em azul, como em "Gerar escala" */
+.my-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.my-chip {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid rgb(11 61 145 / 0.25);
+  border-radius: 0.375rem;
+  background: var(--bg);
+  font-size: 0.875rem;
+}
+
+.my-chip-coord {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+/* O próprio usuário: negrito e contorno, que também aparece sobre o azul */
+.my-chip-me {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+  font-weight: 700;
+}
+
+.my-chip abbr {
+  text-decoration: none;
+}
+
+/* Evento encerrado (até 24h depois): cinza, sem sombra, mas legível */
+.my-event-finished {
+  border: 1px dashed #94a3b8;
+  background: #e9edf2;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.my-event-finished .my-chip {
+  border-color: #94a3b8;
+  background: transparent;
+  color: var(--muted);
+}
+
+.my-event-finished .my-chip-me {
+  outline-color: #94a3b8;
+}
+
+.my-badge {
+  flex: none;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--muted);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.my-error {
+  margin: 0;
+  color: var(--error);
+  text-align: center;
+}

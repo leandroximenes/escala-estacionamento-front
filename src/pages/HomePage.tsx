@@ -5,6 +5,7 @@ import logo from '../assets/logo.svg'
 import { useAuth } from '../auth/AuthContext'
 import GoogleSignInButton from '../auth/GoogleSignInButton'
 import Avatar from '../components/Avatar'
+import MySchedule from '../components/MySchedule'
 import './HomePage.css'
 
 // Itens do menu (☰) da home logada. Um item novo é só mais uma linha aqui;
@@ -73,8 +74,9 @@ function HomePage() {
       )}
 
       {user ? (
-        // Home logada: por enquanto só a barra do topo; o conteúdo vem com a escala.
-        <main className="home home-logged" />
+        <main className="home-logged">
+          <MySchedule userId={user.id} />
+        </main>
       ) : (
         <main className="home">
           <img className="home-logo" src={logo} alt="Alicerce Estacionamento" width={240} height={240} />

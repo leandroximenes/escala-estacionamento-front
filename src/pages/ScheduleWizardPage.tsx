@@ -12,7 +12,6 @@ import {
   markUnavailable,
   type AlgorithmState,
   type BuildResult,
-  type DraftEvent,
   type LeftOutGroup,
   type LeftOutPerson,
   type EventAvailability,
@@ -25,6 +24,7 @@ import Avatar from "../components/Avatar";
 import PageHeader from "../components/PageHeader";
 import RuleText from "../components/RuleText";
 import {
+  groupByDay,
   localDate,
   monthTitle,
   shortDate,
@@ -542,16 +542,6 @@ function AlgorithmPanel({ state, starting, onGenerate }: PanelProps) {
 }
 
 // --- Página 4 ---
-
-/** Agrupa os eventos (já em ordem de chegada) por dia: [["2026-10-04", [...]], ...]. */
-function groupByDay(events: DraftEvent[]): [string, DraftEvent[]][] {
-  const days = new Map<string, DraftEvent[]>();
-  for (const ev of events) {
-    const day = ev.arrivesAt.slice(0, 10);
-    days.set(day, [...(days.get(day) ?? []), ev]);
-  }
-  return [...days];
-}
 
 function ResultStep({
   monthId,
