@@ -491,12 +491,12 @@ export function generateAlgorithm(monthId: number): Promise<AlgorithmState> {
 }
 
 /** Evento do formulário com o time do rascunho. coordinatorId: null = ninguém coordena. */
-export type DraftEvent = ScheduleEvent & { people: Person[]; coordinatorId: number | null }
+export type DraftEvent = MonthEvent & { people: Person[]; coordinatorId: number | null }
 
 export type DraftSource = { baseId: number; complementId: number | null; generatedBy: Person; generatedAt: string }
 
-/** Grupo de quem ficou fora: "não posso" em tudo, não respondeu, ou podia e não foi escalado. */
-export type LeftOutGroup = 'excused' | 'unavailable_all' | 'not_answered' | 'not_scheduled'
+/** Grupo de quem ficou fora: dispensado, cadastro incompleto, "não posso" em tudo, não respondeu, ou podia e não foi escalado. */
+export type LeftOutGroup = 'excused' | 'incomplete' | 'unavailable_all' | 'not_answered' | 'not_scheduled'
 
 export type LeftOutPerson = { id: number; name: string; group: LeftOutGroup }
 
@@ -522,6 +522,7 @@ export type TeamEvent = {
   name: string
   arrivesAt: string // YYYY-MM-DDTHH:MM
   leavesAt: string
+  minVolunteers: number // do formulário; só informa
   people: Person[]
   coordinatorId: number | null
   finished: boolean
@@ -604,6 +605,69 @@ export async function getOpenSwaps(signal?: AbortSignal): Promise<Swap[]> {
 /** O admin decide no lugar da pessoa. Erros: 409 swap_closed, swap_outdated. */
 export function decideSwapAsAdmin(id: number, action: 'accept' | 'refuse'): Promise<void> {
   return apiFetch<void>(`/api/admin/swaps/${id}/${action}`, { method: 'POST' })
+}
+
+// --- Editar time (só admin) ---
+
+export type EventRef = { id: number; name: string; arrivesAt: string; leavesAt: string }
+
+/** Integrante. otherEvents: outros eventos do mês em que a pessoa serve. */
+export type TeamPerson = Person & { canCoordinate: boolean; otherEvents: EventRef[] }
+
+/** Quem pode entrar. blocked e answered só informam: o admin decide. */
+export type TeamCandidate = Person & {
+  blocked: boolean // marcou que não pode neste evento
+  answered: boolean // respondeu o formulário do mês
+  otherEvents: EventRef[]
+}
+
+/** candidates: ativos, com o cadastro completo, de fora do time, primeiro quem não serve no mês. */
+export type EventTeam = {
+  monthId: number
+  event: EventRef
+  minVolunteers: number // do formulário; só informa
+  people: TeamPerson[]
+  coordinatorId: number | null
+  candidates: TeamCandidate[]
+}
+
+export type MonthEventRef = EventRef & { monthId: number }
+
+/** Erros desta e das próximas: 404, 409 schedule_not_built, event_finished, person_unavailable, already_in_team, not_in_team. */
+export function getEventTeam(eventId: number, signal?: AbortSignal): Promise<EventTeam> {
+  return apiFetch<EventTeam>(`/api/admin/events/${eventId}/team`, { signal })
+}
+
+export function addToTeam(eventId: number, userId: number): Promise<void> {
+  return apiFetch<void>(`/api/admin/events/${eventId}/team`, { method: 'POST', body: { userId } })
+}
+
+export function removeFromTeam(eventId: number, userId: number): Promise<void> {
+  return apiFetch<void>(`/api/admin/events/${eventId}/team/${userId}`, { method: 'DELETE' })
+}
+
+/** userId entra no lugar de outId. Com swapEventId, outId vai para esse evento, no lugar de userId. */
+export function replaceInTeam(
+  eventId: number,
+  outId: number,
+  userId: number,
+  swapEventId: number | null,
+): Promise<void> {
+  return apiFetch<void>(`/api/admin/events/${eventId}/team/${outId}/replace`, {
+    method: 'POST',
+    body: { userId, swapEventId },
+  })
+}
+
+/** null = ninguém coordena. */
+export function setTeamCoordinator(eventId: number, userId: number | null): Promise<void> {
+  return apiFetch<void>(`/api/admin/events/${eventId}/team/coordinator`, { method: 'PUT', body: { userId } })
+}
+
+/** Eventos de escalas montadas que não terminaram e não têm coordenador. */
+export async function getTeamsWithoutCoordinator(signal?: AbortSignal): Promise<MonthEventRef[]> {
+  const res = await apiFetch<{ events: MonthEventRef[] }>('/api/admin/teams-without-coordinator', { signal })
+  return res.events
 }
 
 /** Encerra a sessão no backend. O token local é apagado mesmo se a chamada falhar. */

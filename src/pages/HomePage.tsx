@@ -21,9 +21,10 @@ const MENU: MenuItem[] = [
   { label: 'Trocar escala', hint: 'Combinar uma troca com alguém', to: '/trocar', icon: '🔁' },
   { label: 'Gerenciar equipe', hint: 'Papéis, situação e contato', to: '/equipe', icon: '👥', roles: ['admin'] },
   { label: 'Formulários', hint: 'Criar e editar formulários do mês', to: '/meses', icon: '📋', roles: ['admin'] },
-  { label: 'Pendências', hint: 'Quem ainda não respondeu', to: '/pendencias', icon: '⏳', roles: ['admin'] },
   { label: 'Regras da escala', hint: 'Como montar a escala', to: '/regras', icon: '📏', roles: ['admin'] },
   { label: 'Gerar escala', hint: 'Montar a escala do mês com a IA', to: '/escala', icon: '✨', roles: ['admin'] },
+  { label: 'Ajustar escala', hint: 'Mudar times já montados', to: '/ajustar-escala', icon: '✏️', roles: ['admin'] },
+  { label: 'Pendências', hint: 'O que espera por você', to: '/pendencias', icon: '⏳', roles: ['admin'] },
 ]
 
 function renderMenuItem(item: MenuItem) {

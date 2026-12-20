@@ -11,6 +11,7 @@ import {
 import { useAuth } from '../auth/AuthContext'
 import Avatar from '../components/Avatar'
 import DatePicker from '../components/DatePicker'
+import PageHeader from '../components/PageHeader'
 import './MonthsPage.css' // .sched-segmented (Homem/Mulher)
 import './ProfilePage.css'
 
@@ -176,10 +177,12 @@ function ProfilePage({ mode }: Props) {
   )
 
   return (
-    <main className="profile">
+    <main className={editing ? 'profile profile-edit' : 'profile'}>
+      {/* No cadastro obrigatório não há para onde voltar: só "Sair". */}
+      {editing && <PageHeader title="Meus dados" backTo="/" />}
       <header className="profile-header">
         <Avatar user={user} size={72} />
-        <h1>{editing ? 'Meus dados' : 'Complete seu cadastro'}</h1>
+        {!editing && <h1>Complete seu cadastro</h1>}
         <p className="profile-hint">
           {editing ? 'Altere como você aparece no app e seu contato.' : 'Só falta isso para começar a usar o app.'}
         </p>
@@ -250,11 +253,7 @@ function ProfilePage({ mode }: Props) {
         <button type="submit" className="button-primary" disabled={saving || !revealed}>
           {saving ? 'Salvando…' : 'Salvar'}
         </button>
-        {editing ? (
-          <button type="button" className="button-link" onClick={() => navigate('/')}>
-            Voltar
-          </button>
-        ) : (
+        {!editing && (
           <button type="button" className="button-link" onClick={() => void signOut()}>
             Sair
           </button>

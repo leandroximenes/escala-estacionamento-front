@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { ApiError, getPending, type PendingList } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import Avatar from '../components/Avatar'
+import NoCoordinator from '../components/NoCoordinator'
 import OpenSwaps from '../components/OpenSwaps'
 import PageHeader from '../components/PageHeader'
 import PendingSection from '../components/PendingSection'
@@ -14,7 +15,8 @@ import './PendingPage.css'
 
 /**
  * /pendencias (só admin): quem ainda não respondeu os formulários em votação
- * e quem ainda não finalizou o cadastro. Antes, as trocas aguardando resposta.
+ * e quem ainda não finalizou o cadastro. Antes, as trocas aguardando
+ * resposta e os times sem coordenador.
  */
 function PendingPage() {
   const { state } = useAuth()
@@ -43,6 +45,7 @@ function PendingPage() {
       <PageHeader title="Pendências" backTo="/" />
 
       {me && <OpenSwaps myId={me.id} />}
+      <NoCoordinator />
 
       {loadError && (
         <p className="admin-error" role="alert">

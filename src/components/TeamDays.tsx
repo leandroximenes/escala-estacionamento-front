@@ -1,5 +1,7 @@
+import { Link } from 'react-router'
 import type { TeamEvent } from '../api/client'
-import { groupByDay, weekdayDayMonth } from './scheduleFormat'
+import { eventWhen, groupByDay, weekdayDayMonth } from './scheduleFormat'
+import TeamStats from './TeamStats'
 import './TeamDays.css'
 
 /** Classes da etiqueta de uma pessoa do time. */
@@ -7,8 +9,16 @@ function chipClass(isCoordinator: boolean, isMe: boolean) {
   return ['team-chip', isCoordinator && 'team-chip-coord', isMe && 'team-chip-me'].filter(Boolean).join(' ')
 }
 
-/** Eventos agrupados por dia, cada um com o time. `userId` é quem está logado, destacado no time. */
-function TeamDays({ events, userId }: { events: TeamEvent[]; userId: number }) {
+type Props = {
+  events: TeamEvent[]
+  /** Quem está logado, destacado no time. */
+  userId: number
+  /** Põe "Editar" em cada evento que não terminou (só para o admin). */
+  editable?: boolean
+}
+
+/** Eventos agrupados por dia, cada um com o mínimo, quantas pessoas tem e o time. */
+function TeamDays({ events, userId, editable = false }: Props) {
   return (
     <div className="team-days">
       {groupByDay(events).map(([day, dayEvents]) => (
@@ -19,10 +29,20 @@ function TeamDays({ events, userId }: { events: TeamEvent[]; userId: number }) {
               <div className="team-event-header">
                 <h3 className="team-event-name">{ev.name}</h3>
                 {ev.finished && <span className="team-badge">Encerrado</span>}
+                {editable && !ev.finished && (
+                  <Link
+                    to={`/ajustar-escala/${ev.id}`}
+                    className="button-secondary sched-link-button team-event-edit"
+                    aria-label={`Editar o time de ${ev.name}, ${eventWhen(ev)}`}
+                  >
+                    Editar
+                  </Link>
+                )}
               </div>
               <p className="team-event-time">
                 {ev.arrivesAt.slice(11, 16)} às {ev.leavesAt.slice(11, 16)}
               </p>
+              <TeamStats min={ev.minVolunteers} current={ev.people.length} finished={ev.finished} />
               {ev.people.length === 0 ? (
                 <p className="team-empty">Ninguém escalado</p>
               ) : (
@@ -42,6 +62,9 @@ function TeamDays({ events, userId }: { events: TeamEvent[]; userId: number }) {
                       </li>
                     ))}
                 </ul>
+              )}
+              {!ev.finished && ev.people.length > 0 && ev.coordinatorId === null && (
+                <p className="team-no-coord">Sem coordenador</p>
               )}
             </article>
           ))}

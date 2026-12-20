@@ -1,0 +1,80 @@
+/* /ajustar-escala/:eventId. Usa também MonthsPage.css (sched-*) e DatePicker.css (date-option). */
+.team-edit {
+  padding-bottom: 0; /* o rodapé fixo já dá o espaço */
+}
+
+/* O botão acompanha a rolagem, no pé da tela */
+.team-edit-done {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+  padding: 0.75rem 0 calc(env(safe-area-inset-bottom) + 1rem);
+  background: var(--bg);
+}
+
+.team-edit-event {
+  gap: 0.125rem;
+}
+
+/* O nome ocupa a linha; se não couber com os botões, eles descem */
+.team-edit-person {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.team-edit-name {
+  flex: 1 1 7rem;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.team-edit-name abbr {
+  text-decoration: none;
+}
+
+.team-edit-none {
+  color: var(--warn);
+}
+
+.team-edit-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.team-edit-button {
+  flex: none;
+  padding: 0 0.75rem;
+}
+
+.team-edit-remove {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+/* Opção com uma segunda linha de informação */
+.team-option {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.75rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.team-option-count {
+  color: var(--primary);
+}
+
+.team-option-hint {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.team-option[aria-pressed='true'] .team-option-hint {
+  color: inherit;
+}
