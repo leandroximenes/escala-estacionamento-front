@@ -7,6 +7,16 @@
   padding: 1.5rem;
 }
 
+/* "Meus dados": mesmo espaço e largura das outras telas internas. */
+.profile-edit {
+  gap: 1rem;
+  padding: 1rem 1rem 2rem;
+}
+
+.profile-edit .profile-form {
+  max-width: 32rem;
+}
+
 .profile-header {
   display: flex;
   flex-direction: column;
