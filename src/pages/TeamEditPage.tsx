@@ -32,7 +32,7 @@ const ERRORS: Record<string, string> = {
   not_found: 'Evento não encontrado.',
   schedule_not_built: 'A escala deste mês ainda não foi montada.',
   event_finished: 'Esse evento já terminou: o time não muda mais.',
-  person_unavailable: 'Só quem está ativo pode entrar num time.',
+  person_unavailable: 'Só quem está ativo e terminou o cadastro pode entrar num time.',
   already_in_team: 'Essa pessoa já está no time.',
   not_in_team: 'O time mudou enquanto a tela estava aberta. Confira e tente de novo.',
 }
@@ -235,7 +235,7 @@ function TeamEditPage() {
                   <Option key={c.id} label={c.name} count={c.otherEvents.length} hint={candidateHint(c)} onClick={() => pick(c)} />
                 ))}
               {(sheet?.kind === 'add' || sheet?.kind === 'replace') && team.candidates.length === 0 && (
-                <p className="sched-muted">Todas as pessoas ativas já estão no time.</p>
+                <p className="sched-muted">Todas as pessoas que podem servir já estão no time.</p>
               )}
 
               {sheet?.kind === 'place' && (

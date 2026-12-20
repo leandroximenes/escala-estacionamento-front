@@ -712,6 +712,7 @@ function ResultStep({
 const LEFT_OUT_GROUPS: { groups: LeftOutGroup[]; title?: string }[] = [
   { groups: ["not_scheduled", "unavailable_all"] }, // sem subtítulo: é o "Fora da escala" da seção
   { groups: ["not_answered"], title: "Não responderam" },
+  { groups: ["incomplete"], title: "Não terminaram o cadastro" },
   { groups: ["excused"], title: "Dispensados" },
 ];
 

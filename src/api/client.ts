@@ -495,8 +495,8 @@ export type DraftEvent = MonthEvent & { people: Person[]; coordinatorId: number 
 
 export type DraftSource = { baseId: number; complementId: number | null; generatedBy: Person; generatedAt: string }
 
-/** Grupo de quem ficou fora: "não posso" em tudo, não respondeu, ou podia e não foi escalado. */
-export type LeftOutGroup = 'excused' | 'unavailable_all' | 'not_answered' | 'not_scheduled'
+/** Grupo de quem ficou fora: dispensado, cadastro incompleto, "não posso" em tudo, não respondeu, ou podia e não foi escalado. */
+export type LeftOutGroup = 'excused' | 'incomplete' | 'unavailable_all' | 'not_answered' | 'not_scheduled'
 
 export type LeftOutPerson = { id: number; name: string; group: LeftOutGroup }
 
@@ -621,7 +621,7 @@ export type TeamCandidate = Person & {
   otherEvents: EventRef[]
 }
 
-/** candidates: ativos de fora do time, primeiro quem não serve no mês. */
+/** candidates: ativos, com o cadastro completo, de fora do time, primeiro quem não serve no mês. */
 export type EventTeam = {
   monthId: number
   event: EventRef
