@@ -129,6 +129,9 @@ function TeamEditPage() {
   // "Ajustar escala" reabre no mês deste evento.
   const month = team ? `?mes=${team.event.arrivesAt.slice(0, 7)}` : ''
   const backTo = params.get('de') === 'pendencias' ? '/pendencias' : `/ajustar-escala${month}`
+  // Quem marcou que não pode vai para o fim, mas o admin ainda pode escolher. O sort
+  // mantém a ordem da API dentro de cada grupo.
+  const candidates = [...(team?.candidates ?? [])].sort((a, b) => Number(a.blocked) - Number(b.blocked))
   const coordinator = team?.people.find((p) => p.id === team.coordinatorId)
 
   return (
@@ -236,10 +239,10 @@ function TeamEditPage() {
             {/* A chave recria a lista a cada passo: ela abre sempre do começo. */}
             <div key={sheet?.kind} className="date-list">
               {(sheet?.kind === 'add' || sheet?.kind === 'replace') &&
-                team.candidates.map((c) => (
+                candidates.map((c) => (
                   <SheetOption key={c.id} label={c.name} count={c.otherEvents.length} hint={candidateHint(c)} onClick={() => pick(c)} />
                 ))}
-              {(sheet?.kind === 'add' || sheet?.kind === 'replace') && team.candidates.length === 0 && (
+              {(sheet?.kind === 'add' || sheet?.kind === 'replace') && candidates.length === 0 && (
                 <p className="sched-muted">Todas as pessoas que podem servir já estão no time.</p>
               )}
 
