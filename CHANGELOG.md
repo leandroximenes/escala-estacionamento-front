@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.18.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.17.0...v1.18.0) (2026-12-20)
+
+### Features
+
+* add pairs that always serve together ([37fce20](https://github.com/leandroximenes/escala-estacionamento-front/commit/37fce20f3563c029486000e9ffeb1a1b51cea756))
+
 ## [1.17.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.16.0...v1.17.0) (2026-12-20)
 
 ### Features
