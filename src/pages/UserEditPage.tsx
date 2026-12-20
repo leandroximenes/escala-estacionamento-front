@@ -5,21 +5,34 @@ import {
   listUsers,
   updateUserAccess,
   type AccessInput,
+  type AdminUser,
   type PreferredTeam,
   type Role,
-  type User,
 } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import Avatar from '../components/Avatar'
+import BottomSheet from '../components/BottomSheet'
 import ConfirmDialog from '../components/ConfirmDialog'
 import PageHeader from '../components/PageHeader'
+import SheetOption from '../components/SheetOption'
 import Switch from '../components/Switch'
 import Toast from '../components/Toast'
 import './UserEditPage.css'
 
+const nameOf = (u: AdminUser) => u.screenName ?? u.name ?? `Pessoa ${u.id}`
+
+/** Põe na lista o usuário gravado e acerta os pares: o vínculo é sempre dos dois. */
+function withSaved(list: AdminUser[], saved: AdminUser) {
+  return list.map((u) => {
+    if (u.id === saved.id) return saved
+    if (u.id === saved.companionId) return { ...u, companionId: saved.id }
+    return u.companionId === saved.id ? { ...u, companionId: 0 } : u
+  })
+}
+
 /**
- * /equipe/:id: papel, acesso ao app, "na escala" (dispensa), "pode coordenar" e
- * preferência de time de um usuário. Cada alteração grava na hora.
+ * /equipe/:id: papel, acesso ao app, "na escala" (dispensa), "pode coordenar",
+ * preferência de time e com quem um usuário serve junto. Cada alteração grava na hora.
  */
 function UserEditPage() {
   const { id } = useParams()
@@ -36,13 +49,16 @@ function UserEditPage() {
   const scheduleId = useId()
   const scheduleHintId = useId()
   const teamId = useId()
+  const companionId = useId()
+  const companionValueId = useId()
 
-  // undefined = carregando; null = não encontrado
-  const [user, setUser] = useState<User | null | undefined>(undefined)
+  // undefined = carregando. A lista inteira fica guardada: é dela que se escolhe o par.
+  const [users, setUsers] = useState<AdminUser[] | undefined>(undefined)
   const [loadError, setLoadError] = useState(false)
   const [saving, setSaving] = useState(false)
   const [feedback, setFeedback] = useState<{ id: number; kind: 'ok' | 'error'; text: string } | null>(null)
-  const [confirmDeactivate, setConfirmDeactivate] = useState(false)
+  const [confirming, setConfirming] = useState<'inactive' | 'excused' | null>(null)
+  const [picking, setPicking] = useState(false)
   // Estável, para o Toast não reiniciar o tempo de fechar a cada render.
   const closeFeedback = useCallback(() => setFeedback(null), [])
 
@@ -50,32 +66,43 @@ function UserEditPage() {
     const ctrl = new AbortController()
     // Não há GET de um usuário só: a equipe é pequena, então buscamos a lista e achamos o id.
     listUsers(ctrl.signal)
-      .then((list) => setUser(list.find((u) => u.id === userId) ?? null))
+      .then(setUsers)
       .catch((err: unknown) => {
         if (!ctrl.signal.aborted) setLoadError(true)
         if (err instanceof ApiError && err.status === 403) navigate('/', { replace: true })
       })
     return () => ctrl.abort()
-  }, [userId, navigate])
+  }, [navigate])
 
   // O admin não edita a si mesmo (não pode tirar o próprio acesso por engano).
   if (me && userId === me.id) return <Navigate to="/equipe" replace />
 
-  const displayName = user ? (user.screenName ?? user.name ?? '') : ''
+  // undefined = carregando; null = não encontrado
+  const user = users && (users.find((u) => u.id === userId) ?? null)
+  const displayName = user ? nameOf(user) : ''
+  const companion = user ? users?.find((u) => u.id === user.companionId) : undefined
 
   // Otimista: muda na tela, grava, e volta ao valor anterior se falhar.
   const save = async (input: AccessInput) => {
-    if (!user) return
-    const previous = user
+    if (!user || !users) return
+    const previous = users
     setFeedback(null)
     setSaving(true)
-    setUser({ ...user, ...input })
+    const unlinked = input.status && input.status !== 'active' ? { companionId: 0 } : {}
+    setUsers(withSaved(users, { ...user, ...input, ...unlinked }))
     try {
-      setUser(await updateUserAccess(user.id, input))
+      setUsers(withSaved(users, await updateUserAccess(user.id, input)))
       setFeedback({ id: Date.now(), kind: 'ok', text: 'Salvo.' })
-    } catch {
-      setUser(previous)
-      setFeedback({ id: Date.now(), kind: 'error', text: 'Não foi possível salvar. Tente de novo.' })
+    } catch (err) {
+      setUsers(previous)
+      const taken = err instanceof ApiError && err.code === 'companion_taken'
+      setFeedback({
+        id: Date.now(),
+        kind: 'error',
+        text: taken
+          ? 'Essa pessoa já serve junto com outra. Abra a tela de novo para ver a situação atual.'
+          : 'Não foi possível salvar. Tente de novo.',
+      })
     } finally {
       setSaving(false)
     }
@@ -83,7 +110,19 @@ function UserEditPage() {
 
   const toggleAccess = (on: boolean) => {
     if (on) void save({ status: 'active' })
-    else setConfirmDeactivate(true)
+    else setConfirming('inactive')
+  }
+
+  // Dispensar é simples de desfazer: só pergunta se for quebrar uma dupla.
+  const toggleSchedule = (on: boolean) => {
+    if (on) void save({ status: 'active' })
+    else if (companion) setConfirming('excused')
+    else void save({ status: 'excused' })
+  }
+
+  const pickCompanion = (id: number) => {
+    setPicking(false)
+    if (id !== user?.companionId) void save({ companionId: id })
   }
 
   return (
@@ -148,7 +187,7 @@ function UserEditPage() {
                 </div>
                 <Switch
                   checked={user.status === 'active'}
-                  onChange={(on) => void save({ status: on ? 'active' : 'excused' })}
+                  onChange={toggleSchedule}
                   labelledBy={scheduleId}
                   describedBy={scheduleHintId}
                   disabled={saving}
@@ -185,6 +224,31 @@ function UserEditPage() {
                 <option value={2}>2º time</option>
               </select>
             </div>
+
+            {/* Só quem está ativo serve em dupla: desligar a pessoa desfaz o vínculo. */}
+            {user.status === 'active' && (
+              <div className="user-edit-field">
+                <span id={companionId} className="user-edit-label">
+                  Serve junto com
+                </span>
+                <button
+                  type="button"
+                  className="user-edit-picker"
+                  aria-labelledby={`${companionId} ${companionValueId}`}
+                  aria-haspopup="dialog"
+                  disabled={saving}
+                  onClick={() => setPicking(true)}
+                >
+                  <span id={companionValueId}>{companion ? nameOf(companion) : 'Ninguém'}</span>
+                </button>
+                {companion && (
+                  <span className="user-edit-hint">
+                    Ao gerar a escala, os dois ficam no mesmo time ou fora dela. A resposta do formulário vale para os
+                    dois.
+                  </span>
+                )}
+              </div>
+            )}
           </section>
 
           {feedback && (
@@ -199,16 +263,52 @@ function UserEditPage() {
             />
           )}
 
+          <BottomSheet
+            open={picking}
+            onClose={() => setPicking(false)}
+            label="Serve junto com"
+            title={`Com quem ${displayName} serve junto?`}
+          >
+            <div className="date-list">
+              <SheetOption label="Ninguém" selected={!companion} onClick={() => pickCompanion(0)} />
+              {users
+                ?.filter((u) => u.id !== user.id && u.status === 'active')
+                .map((u) => {
+                  // Já tem outro par: precisa ser desfeito antes, na tela dele.
+                  const other = u.companionId !== user.id && users.find((o) => o.id === u.companionId)
+                  return (
+                    <SheetOption
+                      key={u.id}
+                      label={nameOf(u)}
+                      hint={other ? `serve junto com ${nameOf(other)}` : undefined}
+                      selected={u.id === companion?.id}
+                      disabled={!!other}
+                      onClick={() => pickCompanion(u.id)}
+                    />
+                  )
+                })}
+            </div>
+          </BottomSheet>
+
           <ConfirmDialog
-            open={confirmDeactivate}
-            title={`Desativar ${displayName}?`}
-            message="A pessoa sai do app agora e não consegue mais entrar até ser reativada."
-            confirmLabel="Desativar"
+            open={confirming !== null}
+            title={confirming === 'excused' ? `Dispensar ${displayName}?` : `Desativar ${displayName}?`}
+            message={[
+              confirming === 'excused'
+                ? 'A pessoa não recebe o formulário e não é escalada até voltar.'
+                : 'A pessoa sai do app agora e não consegue mais entrar até ser reativada.',
+              ...(companion
+                ? [
+                    `O vínculo com ${nameOf(companion)}, que serve junto, será desfeito. Se a pessoa voltar, registre a dupla de novo.`,
+                  ]
+                : []),
+            ]}
+            confirmLabel={confirming === 'excused' ? 'Dispensar' : 'Desativar'}
             danger
-            onCancel={() => setConfirmDeactivate(false)}
+            onCancel={() => setConfirming(null)}
             onConfirm={() => {
-              setConfirmDeactivate(false)
-              void save({ status: 'inactive' })
+              if (confirming) void save({ status: confirming })
+              setConfirming(null)
             }}
           />
         </>

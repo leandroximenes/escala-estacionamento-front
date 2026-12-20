@@ -58,11 +58,13 @@
 }
 
 .user-edit-field label,
+.user-edit-label,
 .user-edit-field-text > span:first-child {
   font-weight: 600;
 }
 
-.user-edit-field select {
+.user-edit-field select,
+.user-edit-picker {
   width: 100%;
   min-height: 2.75rem;
   padding: 0 0.75rem;
@@ -74,7 +76,8 @@
   font-size: 1rem; /* 16px evita o zoom automático do iOS */
 }
 
-.user-edit-field select:focus-visible {
+.user-edit-field select:focus-visible,
+.user-edit-picker:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 1px;
 }
@@ -96,4 +99,24 @@
 .user-edit-hint {
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+/* Parece uma caixa de seleção, mas abre a lista de baixo para cima */
+.user-edit-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.user-edit-picker::after {
+  content: '▾';
+  color: var(--muted);
+}
+
+.user-edit-picker:disabled {
+  opacity: 0.6;
+  cursor: default;
 }

@@ -1,0 +1,24 @@
+/* Opção com uma segunda linha de informação */
+.sheet-option {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.75rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.sheet-option-count {
+  color: var(--primary);
+}
+
+.sheet-option-hint {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.sheet-option[aria-pressed='true'] .sheet-option-hint {
+  color: inherit;
+}

@@ -37,6 +37,9 @@ export type User = {
   status: Status
 }
 
+/** O que só as rotas de admin trazem. companionId: quem serve sempre junto, no mesmo time; 0 = ninguém. */
+export type AdminUser = User & { companionId: number }
+
 export type LoginResponse = {
   token: string
   expiresAt: string
@@ -57,8 +60,17 @@ export type RosterMatch = {
   sex: Sex | null
 }
 
-/** Alteração de papel, situação, "pode coordenar" e/ou preferência de time (PATCH /api/admin/users/{id}). */
-export type AccessInput = { role?: Role; status?: Status; canCoordinate?: boolean; preferredTeam?: PreferredTeam }
+/**
+ * Alteração de papel, situação, "pode coordenar", preferência de time e/ou com quem serve junto
+ * (PATCH /api/admin/users/{id}). Dispensar ou desativar também desfaz a dupla.
+ */
+export type AccessInput = {
+  role?: Role
+  status?: Status
+  canCoordinate?: boolean
+  preferredTeam?: PreferredTeam
+  companionId?: number
+}
 
 // --- Meses da escala (só admin) ---
 
@@ -144,6 +156,7 @@ export type AvailabilityForm = {
   status: AvailabilityStatus
   events: ScheduleEvent[] // pela chegada
   questions: Question[]
+  companionName: string | null // quem serve junto: a resposta vale para os dois
   response: AvailabilityResponse | null // null = ainda não respondeu
 }
 
@@ -307,12 +320,13 @@ export async function findRosterMatch(whatsapp: string, signal?: AbortSignal): P
 
 // --- Administração (só admin; o backend responde 403 para os demais) ---
 
-export function listUsers(signal?: AbortSignal): Promise<User[]> {
-  return apiFetch<User[]>('/api/admin/users', { signal })
+export function listUsers(signal?: AbortSignal): Promise<AdminUser[]> {
+  return apiFetch<AdminUser[]>('/api/admin/users', { signal })
 }
 
-export function updateUserAccess(id: number, input: AccessInput): Promise<User> {
-  return apiFetch<User>(`/api/admin/users/${id}`, { method: 'PATCH', body: input })
+/** 409 companion_taken: a pessoa escolhida já serve junto com outra. */
+export function updateUserAccess(id: number, input: AccessInput): Promise<AdminUser> {
+  return apiFetch<AdminUser>(`/api/admin/users/${id}`, { method: 'PATCH', body: input })
 }
 
 export function listMonths(signal?: AbortSignal): Promise<MonthSummary[]> {
@@ -496,9 +510,15 @@ export type DraftEvent = MonthEvent & { people: Person[]; coordinatorId: number 
 export type DraftSource = { baseId: number; complementId: number | null; generatedBy: Person; generatedAt: string }
 
 /** Grupo de quem ficou fora: dispensado, cadastro incompleto, "não posso" em tudo, não respondeu, ou podia e não foi escalado. */
-export type LeftOutGroup = 'excused' | 'incomplete' | 'unavailable_all' | 'not_answered' | 'not_scheduled'
+export type LeftOutGroup =
+  | 'excused'
+  | 'incomplete'
+  | 'unavailable_all'
+  | 'not_answered'
+  | 'companion_unavailable' // podia, mas quem serve junto não
+  | 'not_scheduled'
 
-export type LeftOutPerson = { id: number; name: string; group: LeftOutGroup }
+export type LeftOutPerson = { id: number; name: string; group: LeftOutGroup; companionName: string | null }
 
 /** Rascunho da escala, pela chegada. source null = nunca foi gerado. leftOut: ativos e dispensados fora, em ordem alfabética. */
 export type ScheduleDraft = { events: DraftEvent[]; source: DraftSource | null; leftOut: LeftOutPerson[] }
@@ -612,12 +632,13 @@ export function decideSwapAsAdmin(id: number, action: 'accept' | 'refuse'): Prom
 export type EventRef = { id: number; name: string; arrivesAt: string; leavesAt: string }
 
 /** Integrante. otherEvents: outros eventos do mês em que a pessoa serve. */
-export type TeamPerson = Person & { canCoordinate: boolean; otherEvents: EventRef[] }
+export type TeamPerson = Person & { canCoordinate: boolean; companionName: string | null; otherEvents: EventRef[] }
 
 /** Quem pode entrar. blocked e answered só informam: o admin decide. */
 export type TeamCandidate = Person & {
   blocked: boolean // marcou que não pode neste evento
   answered: boolean // respondeu o formulário do mês
+  companionName: string | null // quem serve junto; só informa
   otherEvents: EventRef[]
 }
 
