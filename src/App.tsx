@@ -21,6 +21,7 @@ import ScheduleWizardPage from './pages/ScheduleWizardPage'
 import ScheduleListPage from './pages/ScheduleListPage'
 import StatusPage from './pages/StatusPage'
 import SwapPage from './pages/SwapPage'
+import TeamEditPage from './pages/TeamEditPage'
 import UserEditPage from './pages/UserEditPage'
 
 // BrowserRouter: URLs limpas (/status). Funciona ao recarregar porque, em
@@ -52,12 +53,14 @@ function App() {
               <Route path="/meses/:id/editar" element={<MonthFormPage />} />
               <Route path="/meses/:id/eventos/novo" element={<EventFormPage />} />
               <Route path="/meses/:id/eventos/:eventId" element={<EventFormPage />} />
+              <Route path="/ajustar-escala" element={<MonthSchedulePage adjust />} />
               <Route path="/pendencias" element={<PendingPage />} />
               <Route path="/regras" element={<RulesPage />} />
               <Route path="/regras/nova" element={<RuleFormPage />} />
               <Route path="/regras/:id/editar" element={<RuleFormPage />} />
               <Route path="/escala" element={<ScheduleListPage />} />
               <Route path="/escala/:monthId" element={<ScheduleWizardPage />} />
+              <Route path="/ajustar-escala/:eventId" element={<TeamEditPage />} />
             </Route>
             <Route path="*" element={<HomePage />} />
           </Route>

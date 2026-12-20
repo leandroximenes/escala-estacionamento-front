@@ -37,6 +37,16 @@
   overflow-wrap: anywhere;
 }
 
+.team-event-edit {
+  flex: none;
+  padding: 0 0.75rem;
+}
+
+/* Com botão ou selo à direita, o nome ocupa o resto da linha */
+.team-event-header .team-event-name {
+  flex: 1;
+}
+
 .team-event-time {
   margin: 0.125rem 0 0;
   color: var(--muted);
@@ -112,6 +122,14 @@
   background: var(--muted);
   color: #fff;
   font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* Aviso para todos: não é erro da tela, falta o admin escolher */
+.team-no-coord {
+  margin: 0.5rem 0 0;
+  color: var(--warn);
+  font-size: 0.875rem;
   font-weight: 600;
 }
 

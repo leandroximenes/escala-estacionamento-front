@@ -24,12 +24,14 @@ import Avatar from "../components/Avatar";
 import PageHeader from "../components/PageHeader";
 import RuleText from "../components/RuleText";
 import {
+  brasiliaNow,
   groupByDay,
   localDate,
   monthTitle,
   shortDate,
   weekdayDayMonth,
 } from "../components/scheduleFormat";
+import TeamStats from "../components/TeamStats";
 import "./AdminPage.css";
 import "./MonthsPage.css";
 import "./ScheduleWizardPage.css";
@@ -656,6 +658,11 @@ function ResultStep({
                         {ev.leavesAt.slice(11, 16)}
                       </span>
                     </p>
+                    <TeamStats
+                      min={ev.minVolunteers}
+                      current={ev.people.length}
+                      finished={ev.leavesAt <= brasiliaNow()}
+                    />
                     {ev.people.length === 0 ? (
                       <p className="sched-muted">Ninguém escalado</p>
                     ) : (

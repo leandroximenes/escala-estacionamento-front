@@ -180,11 +180,18 @@
   gap: 0.5rem;
   width: min(80vw, 20rem);
   height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: calc(env(safe-area-inset-top) + 0.5rem) 1rem calc(env(safe-area-inset-bottom) + 1rem)
     calc(env(safe-area-inset-left) + 1rem);
   background: var(--bg);
   box-shadow: 4px 0 16px rgb(15 23 42 / 0.2);
   animation: menu-in 0.18s ease-out;
+}
+
+/* Se não couber, o painel rola; os itens não encolhem */
+.menu-drawer > * {
+  flex-shrink: 0;
 }
 
 @keyframes menu-in {
