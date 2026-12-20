@@ -204,6 +204,9 @@ function NotAnsweredStep({ monthId }: { monthId: number }) {
     try {
       await markUnavailable(monthId, u.id);
       setPeople((list) => list?.filter((p) => p.id !== u.id) ?? null);
+      // Quem serve junto também foi marcado: a lista do servidor já vem sem os
+      // dois. Se a busca falhar, a marcação continua valendo.
+      getNotAnswered(monthId).then(setPeople, () => undefined);
     } catch (err) {
       if (err instanceof ApiError && err.code === "already_answered") {
         // Respondeu enquanto a lista estava aberta: só sai da lista.
@@ -232,7 +235,8 @@ function NotAnsweredStep({ monthId }: { monthId: number }) {
         <>
           <p className="sched-muted">
             “Não pode” marca a pessoa como indisponível em todos os eventos. Se
-            a votação estiver aberta, ela ainda pode mudar a resposta.
+            a votação estiver aberta, ela ainda pode mudar a resposta. Vale
+            também para quem serve junto com ela.
           </p>
           {error && (
             <p className="sched-error" role="alert">
@@ -711,6 +715,7 @@ function ResultStep({
  */
 const LEFT_OUT_GROUPS: { groups: LeftOutGroup[]; title?: string }[] = [
   { groups: ["not_scheduled", "unavailable_all"] }, // sem subtítulo: é o "Fora da escala" da seção
+  { groups: ["companion_unavailable"], title: "O par não pôde servir" },
   { groups: ["not_answered"], title: "Não responderam" },
   { groups: ["incomplete"], title: "Não terminaram o cadastro" },
   { groups: ["excused"], title: "Dispensados" },
@@ -739,6 +744,8 @@ function LeftOut({ people }: { people: LeftOutPerson[] }) {
               {list.map((p) => (
                 <li key={p.id} className="wiz-chip wiz-chip-out">
                   {p.name}
+                  {p.group === "companion_unavailable" &&
+                    ` (com ${p.companionName})`}
                 </li>
               ))}
             </ul>

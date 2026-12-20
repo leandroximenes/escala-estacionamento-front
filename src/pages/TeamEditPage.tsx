@@ -16,6 +16,7 @@ import BottomSheet from '../components/BottomSheet'
 import ConfirmDialog from '../components/ConfirmDialog'
 import PageHeader from '../components/PageHeader'
 import { brasiliaNow, dayMonth, eventWhen, weekdayDayMonth } from '../components/scheduleFormat'
+import SheetOption from '../components/SheetOption'
 import TeamStats from '../components/TeamStats'
 import Toast from '../components/Toast'
 import './MonthsPage.css'
@@ -42,13 +43,14 @@ const errorText = (err: unknown, fallback: string) => (err instanceof ApiError &
 const shortWhen = (e: EventRef) => `${dayMonth(e.arrivesAt.slice(0, 10))} às ${e.arrivesAt.slice(11, 16)}`
 
 /** O que o admin precisa saber antes de escolher a pessoa. */
-function candidateHint({ blocked, answered, otherEvents }: TeamCandidate) {
+function candidateHint({ blocked, answered, companionName, otherEvents }: TeamCandidate) {
   const now = brasiliaNow()
   const past = otherEvents.filter((e) => e.leavesAt <= now)
   const next = otherEvents.filter((e) => e.leavesAt > now)
   return [
     blocked && 'marcou que não pode',
     !answered && 'não respondeu o formulário',
+    companionName && `serve junto com ${companionName}`,
     past.length > 0 && `já serviu em ${past.map(shortWhen).join(' e ')}`,
     next.length > 0 && `vai servir em ${next.map(shortWhen).join(' e ')}`,
   ]
@@ -189,6 +191,9 @@ function TeamEditPage() {
                         <abbr title="Coordenador">(C)</abbr>
                       </>
                     )}
+                    {p.companionName && (
+                      <span className="team-edit-companion">serve junto com {p.companionName}</span>
+                    )}
                   </span>
                   <span className="team-edit-actions">
                     <button
@@ -232,7 +237,7 @@ function TeamEditPage() {
             <div key={sheet?.kind} className="date-list">
               {(sheet?.kind === 'add' || sheet?.kind === 'replace') &&
                 team.candidates.map((c) => (
-                  <Option key={c.id} label={c.name} count={c.otherEvents.length} hint={candidateHint(c)} onClick={() => pick(c)} />
+                  <SheetOption key={c.id} label={c.name} count={c.otherEvents.length} hint={candidateHint(c)} onClick={() => pick(c)} />
                 ))}
               {(sheet?.kind === 'add' || sheet?.kind === 'replace') && team.candidates.length === 0 && (
                 <p className="sched-muted">Todas as pessoas que podem servir já estão no time.</p>
@@ -244,14 +249,14 @@ function TeamEditPage() {
                     // Quem sai não pode ir para um evento que terminou nem para um em que já serve.
                     .filter((e) => e.leavesAt > brasiliaNow() && !sheet.out.otherEvents.some((o) => o.id === e.id))
                     .map((e) => (
-                      <Option
+                      <SheetOption
                         key={e.id}
                         label="Trocar os dois de lugar"
                         hint={`${sheet.out.name} vai para ${eventWhen(e)}`}
                         onClick={() => void replace(sheet.out, sheet.person, e)}
                       />
                     ))}
-                  <Option
+                  <SheetOption
                     label={`Só incluir ${sheet.person.name}`}
                     hint={`Continua também em ${sheet.person.otherEvents.map(shortWhen).join(' e ')}. ${sheet.out.name} sai deste time.`}
                     onClick={() => void replace(sheet.out, sheet.person, null)}
@@ -264,7 +269,7 @@ function TeamEditPage() {
                   {[...team.people]
                     .sort((a, b) => Number(b.canCoordinate) - Number(a.canCoordinate))
                     .map((p) => (
-                      <Option
+                      <SheetOption
                         key={p.id}
                         label={p.name}
                         hint={p.canCoordinate ? 'pode coordenar' : ''}
@@ -275,7 +280,7 @@ function TeamEditPage() {
                       />
                     ))}
                   {coordinator && (
-                    <Option
+                    <SheetOption
                       label="Ninguém"
                       hint="o time fica sem coordenador"
                       onClick={() => void run(() => setTeamCoordinator(id, null), 'O time ficou sem coordenador.')}
@@ -321,26 +326,6 @@ function sheetTitle(sheet: Sheet) {
     case 'coordinator':
       return 'Quem coordena?'
   }
-}
-
-/** count: quantas vezes a pessoa serve no mês, ao lado do nome; zero não aparece. */
-type OptionProps = { label: string; count?: number; hint: string; selected?: boolean; onClick: () => void }
-
-function Option({ label, count = 0, hint, selected, onClick }: OptionProps) {
-  return (
-    <button type="button" className="date-option team-option" aria-pressed={selected} onClick={onClick}>
-      <span>
-        {label}
-        {count > 0 && (
-          <span className="team-option-count" aria-label={`, ${count} no mês`}>
-            {' '}
-            ({count})
-          </span>
-        )}
-      </span>
-      {hint && <span className="team-option-hint">{hint}</span>}
-    </button>
-  )
 }
 
 export default TeamEditPage

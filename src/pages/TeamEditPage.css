@@ -54,27 +54,10 @@
   color: var(--error);
 }
 
-/* Opção com uma segunda linha de informação */
-.team-option {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 3.25rem;
-  padding: 0.5rem 0.75rem;
-  font-weight: 600;
-  text-align: left;
-}
-
-.team-option-count {
-  color: var(--primary);
-}
-
-.team-option-hint {
+/* Só informa: a dupla não impede nenhuma mudança */
+.team-edit-companion {
+  display: block;
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 400;
-}
-
-.team-option[aria-pressed='true'] .team-option-hint {
-  color: inherit;
 }

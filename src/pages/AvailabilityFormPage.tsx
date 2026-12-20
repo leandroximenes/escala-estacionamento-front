@@ -184,6 +184,11 @@ function AvailabilityFormPage() {
       {form && form.status === 'open' && (
         <form className="sched-card" onSubmit={handleSubmit} noValidate aria-label={`Disponibilidade de ${title}`}>
           <p className="sched-muted">Responda até {dayMonth(form.votingEndsOn)}.</p>
+          {form.companionName && (
+            <p className="avail-notice">
+              Você serve junto com {form.companionName}. Sua resposta vale para os dois.
+            </p>
+          )}
 
           {/* Perguntas extras primeiro: o "Não" abre a lista de eventos logo abaixo
               da pergunta inicial, sem empurrar as perguntas para o fim da tela. */}

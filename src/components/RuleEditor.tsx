@@ -42,7 +42,7 @@ function RuleEditor({ rule, people, onSaved }: Props) {
     <form className="rule-editor" onSubmit={submit} noValidate>
       <MentionTextarea
         label="Regra"
-        placeholder="Ex.: @Fulano sempre no mesmo time do @Beltrano"
+        placeholder="Ex.: @Fulano não serve em dois domingos seguidos"
         people={people}
         initialText={rule?.text}
         initialMentions={rule?.mentions}
