@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.19.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.18.0...v1.19.0) (2026-12-20)
+
+### Features
+
+* show the app version in the login screen and menu ([22e29db](https://github.com/leandroximenes/escala-estacionamento-front/commit/22e29dbb4a27cf7b782875f365f14eb9df90a91b))
+
 ## [1.18.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.17.0...v1.18.0) (2026-12-20)
 
 ### Features
