@@ -25,7 +25,7 @@ Os nomes da primeira coluna são os que usamos na conversa para falar de cada te
 
 | Nome | Rota | Arquivo | Quem vê | O que tem |
 |---|---|---|---|---|
-| **Home** | `/` | `HomePage` | todos | Deslogada: logo e "Entrar com Google". Logada: foto, nome, menu ☰ por papel, pedidos de troca (recebidos, com "Aceitar" e "Recusar", e feitos, com "Cancelar" ou o resultado e "Entendi") e os dias em que a pessoa está escalada (evento, horário, mínimo e atual de pessoas e time; "Encerrado", esmaecido, até 24h depois da saída); sem dia escalado, o corpo fica vazio |
+| **Home** | `/` | `HomePage` | todos | Deslogada: logo, "Entrar com Google" e a versão do app. Logada: foto, nome, menu ☰ por papel (a versão fica no fim), pedidos de troca (recebidos, com "Aceitar" e "Recusar", e feitos, com "Cancelar" ou o resultado e "Entendi") e os dias em que a pessoa está escalada (evento, horário, mínimo e atual de pessoas e time; "Encerrado", esmaecido, até 24h depois da saída); sem dia escalado, o corpo fica vazio |
 | **Cadastro** | `/cadastro` | `ProfilePage` | logado sem cadastro | Primeiro só o WhatsApp; com o número completo, busca o pré-cadastro e mostra nome, nascimento e sexo (preenchidos ou em branco) |
 | **Meus dados** | `/meus-dados` | `ProfilePage` | logado | Barra do topo com início e "Voltar"; nome, nascimento, sexo e WhatsApp, para alterar depois |
 | **Minha disponibilidade** | `/disponibilidade` | `AvailabilityListPage` | logado | Todos os formulários, com selo "Em breve", "Pendente", "Respondido" ou "Encerrado"; o dispensado vê só a mensagem de dispensa |

@@ -91,6 +91,7 @@ function HomePage() {
           <h1>Escala Estacionamento</h1>
           <p className="home-subtitle">A escala do estacionamento na palma da mão.</p>
           <GoogleSignInButton />
+          <p className="app-version">Versão {__APP_VERSION__}</p>
         </main>
       )}
 
@@ -117,6 +118,7 @@ function HomePage() {
             <button type="button" className="button-secondary menu-signout" onClick={() => void signOut()}>
               Sair
             </button>
+            <p className="app-version">Versão {__APP_VERSION__}</p>
           </nav>
         </div>
       )}

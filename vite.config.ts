@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import pkg from './package.json' with { type: 'json' }
 
 // Testar no celular antes do deploy: o Google não aceita IP da rede local como
 // URL de retorno do login, então o celular abre o app por um túnel HTTPS
@@ -9,6 +10,9 @@ const tunnelHosts = ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app', '.trycl
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Trocado pelo texto no build: só a versão vai para o app, não o package.json inteiro.
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+
   plugins: [
     react(),
     VitePWA({
