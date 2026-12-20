@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.17.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.16.0...v1.17.0) (2026-12-20)
+
+### Features
+
+* **admin:** Add schedule adjustment and team editing features ([b6e5089](https://github.com/leandroximenes/escala-estacionamento-front/commit/b6e50893e199674ec720feb4dc18570a3ca95bf4))
+* **profile:** Add PageHeader and adjust layout for "Meus dados" view ([087ce52](https://github.com/leandroximenes/escala-estacionamento-front/commit/087ce526998bd0f6285e6382e99af8f6fe0579ee))
+* **schedule:** Add "incomplete registration" group for left-out people in wizard ([063a57b](https://github.com/leandroximenes/escala-estacionamento-front/commit/063a57b46cef5948bf76612884ed4d93200f8cce))
+
 ## [1.16.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.15.0...v1.16.0) (2026-12-19)
 
 ### Features
