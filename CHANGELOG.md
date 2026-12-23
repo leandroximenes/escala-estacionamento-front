@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.20.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.19.1...v1.20.0) (2026-12-23)
+
+### Features
+
+* group team and pending items at the end of the admin menu ([d38450c](https://github.com/leandroximenes/escala-estacionamento-front/commit/d38450c469a34c638dbfd574b70ebf0fd9d34058))
+* show a message to the volunteer and the next schedule on the home ([87fc675](https://github.com/leandroximenes/escala-estacionamento-front/commit/87fc67542ce602af2043bd48c73e2ee692e85baf))
+* show imported schedules in the schedule wizard ([07f61bb](https://github.com/leandroximenes/escala-estacionamento-front/commit/07f61bb9cac0b599fef909e212913f86afc0d842))
+
 ## [1.19.1](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.19.0...v1.19.1) (2026-12-20)
 
 ## [1.19.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.18.0...v1.19.0) (2026-12-20)
