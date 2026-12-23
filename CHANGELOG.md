@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.22.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.21.0...v1.22.0) (2026-12-23)
+
+### Features
+
+* build schedules by hand and review drafts before publishing ([af4dde1](https://github.com/leandroximenes/escala-estacionamento-front/commit/af4dde1b52a51d14ba74a5eef7483deab9882b8e))
+
 ## [1.21.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.20.0...v1.21.0) (2026-12-23)
 
 ### Features
