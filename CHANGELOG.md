@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.21.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.20.0...v1.21.0) (2026-12-23)
+
+### Features
+
+* allow editing event details directly from the team management page ([a92776f](https://github.com/leandroximenes/escala-estacionamento-front/commit/a92776fd2bce4daf26ca28ff4699168ca8e322b2))
+* redesign schedule wizard steps navigation and progress bar ([a04617b](https://github.com/leandroximenes/escala-estacionamento-front/commit/a04617b931b7e88ecfc7898097fb149d153041fa))
+
 ## [1.20.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.19.1...v1.20.0) (2026-12-23)
 
 ### Features
