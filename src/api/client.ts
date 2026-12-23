@@ -549,7 +549,7 @@ export type TeamEvent = {
   finished: boolean
 }
 
-/** Home: dias em que o usuário está escalado, pela chegada, até 24 horas depois da saída. */
+/** "Trocar escala": dias em que o usuário está escalado, pela chegada, até 24 horas depois da saída. */
 export async function getMySchedule(signal?: AbortSignal): Promise<TeamEvent[]> {
   const res = await apiFetch<{ events: TeamEvent[] }>('/api/me/schedule', { signal })
   return res.events

@@ -5,7 +5,7 @@ import logo from '../assets/logo.svg'
 import { useAuth } from '../auth/AuthContext'
 import GoogleSignInButton from '../auth/GoogleSignInButton'
 import Avatar from '../components/Avatar'
-import MySchedule from '../components/MySchedule'
+import HomeSchedule from '../components/HomeSchedule'
 import MySwaps from '../components/MySwaps'
 import './HomePage.css'
 
@@ -90,8 +90,7 @@ function HomePage() {
       {user ? (
         <main className="home-logged">
           <MySwaps onScheduleChange={reloadSchedule} />
-          {/* key nova remonta o componente, que busca os dias de novo. */}
-          <MySchedule key={scheduleVersion} userId={user.id} />
+          <HomeSchedule userId={user.id} version={scheduleVersion} />
         </main>
       ) : (
         <main className="home">
