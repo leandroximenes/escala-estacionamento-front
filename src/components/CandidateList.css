@@ -1,49 +1,58 @@
-/* Filtros da lista de quem pode entrar no time: ligados em azul cheio, e somados */
+/* Filtros da lista de quem pode entrar no time: um por linha, e se somam */
 .candidate-filters {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--bg);
+}
+
+.candidate-filters legend {
+  float: left; /* dentro do quadro, e não sobre a borda */
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .candidate-filter {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.75rem;
   min-height: 2.75rem;
-  padding: 0 0.875rem;
-  border: 1px solid var(--primary);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--primary);
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 600;
   cursor: pointer;
 }
 
-.candidate-filter[aria-pressed='true'] {
-  background: var(--primary);
-  color: #fff;
+.candidate-filter input {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0;
+  accent-color: var(--primary);
 }
 
-.candidate-filter:focus-visible {
+.candidate-filter:has(input:checked) {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.candidate-filter:has(input:focus-visible) {
   outline: 2px solid var(--primary);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
-/* Ainda não existe: tracejado e sem cor de botão */
 .candidate-filter-soon {
-  border-style: dashed;
-  border-color: #cbd5e1;
   color: var(--muted);
-  font-weight: 400;
   cursor: default;
 }
 
 .candidate-filter-soon small {
-  padding: 0.0625rem 0.375rem;
+  padding: 0.0625rem 0.5rem;
   border-radius: 999px;
-  background: var(--bg);
+  background: var(--surface);
   font-size: 0.75rem;
   font-weight: 600;
 }

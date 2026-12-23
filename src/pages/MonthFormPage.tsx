@@ -11,6 +11,7 @@ import {
 } from '../api/client'
 import MonthPicker, { type YearMonth } from '../components/MonthPicker'
 import PageHeader from '../components/PageHeader'
+import RadioOptions from '../components/RadioOptions'
 import {
   defaultVoting,
   monthTitle,
@@ -20,6 +21,11 @@ import './MonthsPage.css'
 
 /** Uma linha de pergunta na tela. `key` identifica a linha; `id` só existe se já está salva. */
 type QuestionRow = { key: string; id?: number; text: string; answerType: AnswerType | '' }
+
+const ANSWER_TYPES: { value: AnswerType; label: string }[] = [
+  { value: 'yes_no', label: 'Sim/não' },
+  { value: 'text', label: 'Texto' },
+]
 
 const MESSAGES: Record<string, Record<string, string>> = {
   month: { required: 'Escolha o mês.', invalid: 'Mês inválido.', month_exists: 'Esse mês já está cadastrado.' },
@@ -246,27 +252,13 @@ function MonthFormPage() {
                   <span className="sched-field-label" id={`${rowId}-type`}>
                     Tipo de resposta:
                   </span>
-                  <div
-                    className="sched-segmented"
-                    role="group"
-                    aria-labelledby={`${rowId}-type`}
-                    aria-invalid={!!errors[typeKey]}
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={q.answerType === 'yes_no'}
-                      onClick={() => changeQuestion(q.key, { answerType: 'yes_no' })}
-                    >
-                      Sim/não
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={q.answerType === 'text'}
-                      onClick={() => changeQuestion(q.key, { answerType: 'text' })}
-                    >
-                      Texto
-                    </button>
-                  </div>
+                  <RadioOptions
+                    options={ANSWER_TYPES}
+                    value={q.answerType}
+                    onChange={(answerType) => changeQuestion(q.key, { answerType })}
+                    labelledBy={`${rowId}-type`}
+                    invalid={!!errors[typeKey]}
+                  />
                   {fieldError('answerType', `${rowId}-type-error`, errors[typeKey])}
                 </div>
               )

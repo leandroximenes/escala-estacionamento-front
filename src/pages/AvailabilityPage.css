@@ -60,31 +60,6 @@
   min-width: 0;
 }
 
-.avail-choices {
-  display: flex;
-  flex: none;
-  gap: 0.5rem;
-}
-
-.avail-choice {
-  min-width: 4rem;
-  min-height: 2.75rem;
-  padding: 0 0.75rem;
-  border: 2px solid var(--primary);
-  border-radius: 0.75rem;
-  background: var(--surface);
-  color: var(--primary);
-  font: inherit;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.avail-choice[aria-pressed='true'] {
-  background: var(--primary);
-  color: #fff;
-}
-
 /* Linha marcável "Não posso" (a linha inteira é o alvo do toque) */
 .avail-row {
   display: flex;

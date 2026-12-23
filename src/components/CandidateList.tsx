@@ -4,7 +4,7 @@ import SheetOption from './SheetOption'
 import './CandidateList.css'
 
 const FILTERS = {
-  notScheduled: { label: 'Não escalado no mês', keep: (c: TeamCandidate) => c.otherEvents.length === 0 },
+  notScheduled: { label: 'Não foi escalado no mês', keep: (c: TeamCandidate) => c.otherEvents.length === 0 },
   notBlocked: { label: 'Pode neste dia', keep: (c: TeamCandidate) => !c.blocked },
   canCoordinate: { label: 'Pode coordenar', keep: (c: TeamCandidate) => c.canCoordinate },
 }
@@ -35,23 +35,20 @@ function CandidateList({ candidates, defaultFilters, hintFor, onPick }: Props) {
 
   return (
     <>
-      <div className="candidate-filters" role="group" aria-label="Filtros">
+      <fieldset className="candidate-filters">
+        <legend>Mostrar só quem:</legend>
         {FILTER_KEYS.map((f) => (
-          <button
-            key={f}
-            type="button"
-            className="candidate-filter"
-            aria-pressed={active.includes(f)}
-            onClick={() => toggle(f)}
-          >
+          <label key={f} className="candidate-filter">
+            <input type="checkbox" checked={active.includes(f)} onChange={() => toggle(f)} />
             {FILTERS[f].label}
-          </button>
+          </label>
         ))}
-        {/* Só anuncia o que vem com a escala de folga: não é botão. */}
-        <span className="candidate-filter candidate-filter-soon">
+        {/* Só anuncia o que vem com a escala de folga. */}
+        <label className="candidate-filter candidate-filter-soon">
+          <input type="checkbox" disabled />
           Folgou mês passado <small>Em breve</small>
-        </span>
-      </div>
+        </label>
+      </fieldset>
       <p className="candidate-count" role="status">
         {shown.length} de {candidates.length} {candidates.length === 1 ? 'pessoa' : 'pessoas'}
       </p>

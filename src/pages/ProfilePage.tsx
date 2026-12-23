@@ -12,7 +12,7 @@ import { useAuth } from '../auth/AuthContext'
 import Avatar from '../components/Avatar'
 import DatePicker from '../components/DatePicker'
 import PageHeader from '../components/PageHeader'
-import './MonthsPage.css' // .sched-segmented (Homem/Mulher)
+import RadioOptions from '../components/RadioOptions'
 import './ProfilePage.css'
 
 type ErrorCode = NonNullable<ProfileFieldErrors[ProfileField]>
@@ -224,19 +224,14 @@ function ProfilePage({ mode }: Props) {
 
             <div className="field">
               <span id="sex-label">Sexo</span>
-              <div
-                className="sched-segmented"
-                role="group"
-                aria-labelledby="sex-label"
-                aria-invalid={!!errors.sex}
-                aria-describedby={errors.sex ? 'sex-error' : undefined}
-              >
-                {SEX_OPTIONS.map((o) => (
-                  <button key={o.value} type="button" aria-pressed={sex === o.value} onClick={() => setSex(o.value)}>
-                    {o.label}
-                  </button>
-                ))}
-              </div>
+              <RadioOptions
+                options={SEX_OPTIONS}
+                value={sex}
+                onChange={setSex}
+                labelledBy="sex-label"
+                describedBy={errors.sex ? 'sex-error' : undefined}
+                invalid={!!errors.sex}
+              />
               {fieldError('sex')}
             </div>
           </>

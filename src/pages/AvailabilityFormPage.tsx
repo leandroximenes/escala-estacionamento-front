@@ -10,12 +10,18 @@ import {
 } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import PageHeader from '../components/PageHeader'
+import RadioOptions from '../components/RadioOptions'
 import { availabilityRows, type AvailabilityRow } from '../components/availabilityRows'
 import { dayMonth, monthTitle } from '../components/scheduleFormat'
 import { EXCUSED_MESSAGE } from '../components/excused'
 import type { AvailabilitySavedState } from './AvailabilityListPage'
 import './MonthsPage.css'
 import './AvailabilityPage.css'
+
+const YES_NO: { value: 'yes' | 'no'; label: string }[] = [
+  { value: 'yes', label: 'Sim' },
+  { value: 'no', label: 'Não' },
+]
 
 const ALL_QUESTION = 'Pode servir em todos os eventos do mês?'
 
@@ -202,18 +208,13 @@ function AvailabilityFormPage() {
                     <span className="avail-question" id={inputId}>
                       {q.text}
                     </span>
-                    <div className="sched-segmented" role="group" aria-labelledby={inputId} aria-invalid={!!err}>
-                      {(['yes', 'no'] as const).map((v) => (
-                        <button
-                          key={v}
-                          type="button"
-                          aria-pressed={answers[q.id] === v}
-                          onClick={() => setAnswer(q.id, v)}
-                        >
-                          {v === 'yes' ? 'Sim' : 'Não'}
-                        </button>
-                      ))}
-                    </div>
+                    <RadioOptions
+                      options={YES_NO}
+                      value={answers[q.id] as 'yes' | 'no' | undefined}
+                      onChange={(v) => setAnswer(q.id, v)}
+                      labelledBy={inputId}
+                      invalid={!!err}
+                    />
                   </>
                 ) : (
                   <label className="sched-field" htmlFor={inputId}>
@@ -241,24 +242,14 @@ function AvailabilityFormPage() {
               <span className="avail-question" id={`${formId}-all`}>
                 {ALL_QUESTION}
               </span>
-              <div className="avail-choices" role="group" aria-labelledby={`${formId}-all`}>
-                <button
-                  type="button"
-                  className="avail-choice"
-                  aria-pressed={availableAll === true}
-                  onClick={() => chooseAll(true)}
-                >
-                  Sim
-                </button>
-                <button
-                  type="button"
-                  className="avail-choice"
-                  aria-pressed={availableAll === false}
-                  onClick={() => chooseAll(false)}
-                >
-                  Não
-                </button>
-              </div>
+              <RadioOptions
+                options={YES_NO}
+                value={availableAll === null ? null : availableAll ? 'yes' : 'no'}
+                onChange={(v) => chooseAll(v === 'yes')}
+                labelledBy={`${formId}-all`}
+                invalid={!!errors.availableAll}
+                compact
+              />
             </div>
             {errors.availableAll && <p className="sched-field-error">{MESSAGES.availableAll}</p>}
           </div>

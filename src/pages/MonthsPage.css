@@ -245,38 +245,6 @@ a.sched-item:focus-visible {
   color: var(--error);
 }
 
-/* Seletor de duas opções lado a lado (Sim/não | Texto) */
-.sched-segmented {
-  display: flex;
-  border: 1px solid var(--primary);
-  border-radius: 0.5rem;
-  overflow: hidden;
-}
-
-.sched-segmented button {
-  flex: 1;
-  min-height: 2.75rem;
-  border: 0;
-  background: var(--surface);
-  color: var(--primary);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.sched-segmented button + button {
-  border-left: 1px solid var(--primary);
-}
-
-.sched-segmented button[aria-pressed='true'] {
-  background: var(--primary);
-  color: #fff;
-}
-
-.sched-segmented[aria-invalid='true'] {
-  border-color: var(--error);
-}
-
 .sched-actions {
   display: flex;
   flex-direction: column;
