@@ -95,6 +95,7 @@ export type MonthSummary = {
   votingEndsOn: string
   eventCount: number
   scheduleBuiltAt: string | null // quando a escala foi montada (RFC 3339, UTC); null = não montada
+  scheduleIsDraft: boolean // montada, mas só os admins veem
 }
 
 export type Month = {
@@ -481,8 +482,8 @@ export type AlgorithmVersion = {
 export type VersionState = { signature: string; version: AlgorithmVersion | null }
 
 /** A única ação da página 3. */
-/** built: o formulário tem a escala montada e fica com as versões usadas nela. imported: escala feita fora do app, sem algoritmo. */
-export type AlgorithmAction = 'built' | 'imported' | 'generate_base' | 'generate_complement' | 'generating' | 'ready'
+/** built: o formulário tem a escala montada e fica com as versões usadas nela. imported e manual: escala sem algoritmo, feita fora do app ou à mão. */
+export type AlgorithmAction = 'built' | 'imported' | 'manual' | 'generate_base' | 'generate_complement' | 'generating' | 'ready'
 
 export type AlgorithmState = {
   action: AlgorithmAction
@@ -507,8 +508,15 @@ export function generateAlgorithm(monthId: number): Promise<AlgorithmState> {
 /** Evento do formulário com o time do rascunho. coordinatorId: null = ninguém coordena. */
 export type DraftEvent = MonthEvent & { people: Person[]; coordinatorId: number | null }
 
-/** baseId null = escala importada, feita fora do app. */
-export type DraftSource = { baseId: number | null; complementId: number | null; generatedBy: Person; generatedAt: string }
+/** baseId null = sem algoritmo: montada à mão (manual) ou importada, feita fora do app. */
+export type DraftSource = {
+  baseId: number | null
+  complementId: number | null
+  manual: boolean
+  isDraft: boolean // rascunho: só os admins veem; false = oficial
+  generatedBy: Person
+  generatedAt: string
+}
 
 /** Grupo de quem ficou fora: dispensado, cadastro incompleto, "não posso" em tudo, não respondeu, ou podia e não foi escalado. */
 export type LeftOutGroup =
@@ -521,20 +529,35 @@ export type LeftOutGroup =
 
 export type LeftOutPerson = { id: number; name: string; group: LeftOutGroup; companionName: string | null }
 
-/** Rascunho da escala, pela chegada. source null = nunca foi gerado. leftOut: ativos e dispensados fora, em ordem alfabética. */
+/** Escala do formulário, rascunho ou oficial, pela chegada. source null = não montada. leftOut: ativos e dispensados fora, em ordem alfabética. */
 export type ScheduleDraft = { events: DraftEvent[]; source: DraftSource | null; leftOut: LeftOutPerson[] }
 
 export type BuildError = { message: string; ruleId: number | null; eventId: number | null; personIds: number[] }
 
 export type BuildResult = { ok: boolean; errors: BuildError[]; draft: ScheduleDraft }
 
-/** Página 4: roda o algoritmo (sem gastar tokens). Erros: 409 algorithm_not_ready / schedule_built (escala importada). */
+/** Página 4: roda o algoritmo (sem gastar tokens). Erros: 409 algorithm_not_ready / schedule_built (o mês já tem escala). */
 export function buildSchedule(monthId: number): Promise<BuildResult> {
   return apiFetch<BuildResult>(`/api/admin/schedule/${monthId}/build`, { method: 'POST' })
 }
 
 export function getScheduleDraft(monthId: number, signal?: AbortSignal): Promise<ScheduleDraft> {
   return apiFetch<ScheduleDraft>(`/api/admin/schedule/${monthId}/draft`, { signal })
+}
+
+/** Começa a escala à mão: um rascunho com os times vazios. Erros: 409 schedule_built / no_events. */
+export function createManualSchedule(monthId: number): Promise<ScheduleDraft> {
+  return apiFetch<ScheduleDraft>(`/api/admin/schedule/${monthId}/manual`, { method: 'POST' })
+}
+
+/** Mostra a escala a todos, sem volta. Erro: 409 schedule_not_built. */
+export function makeScheduleOfficial(monthId: number): Promise<ScheduleDraft> {
+  return apiFetch<ScheduleDraft>(`/api/admin/schedule/${monthId}/official`, { method: 'POST' })
+}
+
+/** Exclui o rascunho e os times; o mês volta a não ter escala. Erros: 409 schedule_not_built / schedule_official. */
+export function deleteScheduleDraft(monthId: number): Promise<void> {
+  return apiFetch<void>(`/api/admin/schedule/${monthId}/draft`, { method: 'DELETE' })
 }
 
 /** Evento com o time escalado. finished: já passou do horário de saída. */
@@ -555,10 +578,10 @@ export async function getMySchedule(signal?: AbortSignal): Promise<TeamEvent[]> 
   return res.events
 }
 
-/** Mês com a escala montada: todos os eventos, pela chegada. */
+/** Mês com a escala oficial: todos os eventos, pela chegada. */
 export type BuiltMonth = { year: number; month: number; events: TeamEvent[] }
 
-/** Todos os meses montados, em ordem cronológica. current: mês de hoje em Brasília, montado ou não. */
+/** Todos os meses com escala oficial, em ordem cronológica. current: mês de hoje em Brasília, montado ou não. */
 export type MonthSchedule = { current: { year: number; month: number }; months: BuiltMonth[] }
 
 export function getMonthSchedule(signal?: AbortSignal): Promise<MonthSchedule> {

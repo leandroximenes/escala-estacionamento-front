@@ -13,12 +13,12 @@ type Props = {
   events: TeamEvent[]
   /** Quem está logado, destacado no time. */
   userId: number
-  /** Põe "Editar" em cada evento que não terminou (só para o admin). */
-  editable?: boolean
+  /** Põe "Editar" em cada evento que não terminou (só para o admin); diz para onde ele leva. */
+  editTo?: (eventId: number) => string
 }
 
 /** Eventos agrupados por dia, cada um com o mínimo, quantas pessoas tem e o time. */
-function TeamDays({ events, userId, editable = false }: Props) {
+function TeamDays({ events, userId, editTo }: Props) {
   return (
     <div className="team-days">
       {groupByDay(events).map(([day, dayEvents]) => (
@@ -29,9 +29,9 @@ function TeamDays({ events, userId, editable = false }: Props) {
               <div className="team-event-header">
                 <h3 className="team-event-name">{ev.name}</h3>
                 {ev.finished && <span className="team-badge">Encerrado</span>}
-                {editable && !ev.finished && (
+                {editTo && !ev.finished && (
                   <Link
-                    to={`/ajustar-escala/${ev.id}`}
+                    to={editTo(ev.id)}
                     className="button-secondary sched-link-button team-event-edit"
                     aria-label={`Editar o time de ${ev.name}, ${eventWhen(ev)}`}
                   >

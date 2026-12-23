@@ -68,3 +68,92 @@
   flex-direction: column;
   gap: 0.75rem;
 }
+
+/* Presa no topo: os filtros e a lista rolam por trás */
+.candidate-legend {
+  position: sticky;
+  top: -0.25rem; /* a folga do topo do painel */
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem 0.5rem;
+  margin: -0.25rem -0.25rem 0;
+  padding: 0.25rem 0.25rem 0.625rem;
+  border-bottom: 1px solid #e2e8f0;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  list-style: none;
+}
+
+.candidate-legend li {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.candidate-marks {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+}
+
+.candidate-times {
+  color: var(--primary);
+}
+
+.candidate-detail {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+/* A linha inteira escolhe a pessoa; ao adicionar, dá para marcar várias */
+.candidate-option {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.75rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.candidate-option input {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.candidate-option:has(input:checked) {
+  border-color: var(--primary);
+  background: #e8eefa;
+}
+
+.candidate-option:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.candidate-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+/* Sempre à vista, com a lista rolando por trás. Cobre também o 1rem de folga do
+   pé do painel (.date-sheet-body), onde a lista apareceria */
+.candidate-add {
+  position: sticky;
+  bottom: -1rem;
+  display: flex;
+  flex-direction: column;
+  margin: 0 -0.25rem -1rem;
+  padding: 0.75rem 0.25rem 1rem;
+  background: var(--surface);
+}

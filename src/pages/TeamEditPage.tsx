@@ -44,24 +44,36 @@ const errorText = (err: unknown, fallback: string) => (err instanceof ApiError &
 
 const shortWhen = (e: EventRef) => `${dayMonth(e.arrivesAt.slice(0, 10))} às ${e.arrivesAt.slice(11, 16)}`
 
-/** O que o admin precisa saber antes de escolher a pessoa. */
-function candidateHint({ blocked, answered, profileComplete, companionName, otherEvents }: TeamCandidate) {
+/** "Ana, Beto e Caio" */
+const names = new Intl.ListFormat('pt-BR')
+
+/** O que é só daquela pessoa, uma linha cada; o resto são os ícones da CandidateList. */
+function candidateDetails({ companionName, otherEvents }: TeamCandidate) {
   const now = brasiliaNow()
   const past = otherEvents.filter((e) => e.leavesAt <= now)
   const next = otherEvents.filter((e) => e.leavesAt > now)
   return [
-    blocked && 'marcou que não pode',
-    !answered && 'não respondeu o formulário',
-    !profileComplete && 'não terminou o cadastro',
-    companionName && `serve junto com ${companionName}`,
-    past.length > 0 && `já serviu em ${past.map(shortWhen).join(' e ')}`,
-    next.length > 0 && `vai servir em ${next.map(shortWhen).join(' e ')}`,
+    ...(past.length > 0 ? [`Já serviu em ${past.map(shortWhen).join(' e ')}`] : []),
+    ...(next.length > 0 ? [`Vai servir em ${next.map(shortWhen).join(' e ')}`] : []),
+    ...(companionName ? [`Serve junto com ${companionName}`] : []),
   ]
-    .filter(Boolean)
-    .join(' · ')
 }
 
-/** /ajustar-escala/:eventId (só admin): muda o time na hora e edita o evento, um de cada vez. `?de=pendencias` diz para onde voltar. */
+/** De onde o admin veio. Sem o time (erro ao carregar), volta à lista, e não ao mês do evento. */
+function backPath(from: string | null, team: EventTeam | null) {
+  switch (from) {
+    case 'pendencias':
+      return '/pendencias'
+    case 'montagem':
+      return team ? `/escala/${team.monthId}?p=3` : '/escala'
+    case 'resultado':
+      return team ? `/escala/${team.monthId}?p=4` : '/escala'
+    default:
+      return `/ajustar-escala${team ? `?mes=${team.event.arrivesAt.slice(0, 7)}` : ''}`
+  }
+}
+
+/** /ajustar-escala/:eventId (só admin): muda o time na hora e edita o evento, um de cada vez. `?de=` (pendencias, montagem ou resultado) diz para onde voltar. */
 function TeamEditPage() {
   const { eventId } = useParams()
   const id = Number(eventId)
@@ -113,6 +125,29 @@ function TeamEditPage() {
     setBusy(false)
   }
 
+  /**
+   * Uma chamada por pessoa: se uma não puder mais entrar, as outras entram
+   * assim mesmo, e o aviso diz quem ficou de fora.
+   */
+  async function addAll(people: TeamCandidate[]) {
+    setSheet(null)
+    setBusy(true)
+    const added: string[] = []
+    const failed: string[] = []
+    for (const p of people) {
+      try {
+        await addToTeam(id, p.id)
+        added.push(p.name)
+      } catch (err) {
+        failed.push(`${p.name} não entrou. ${errorText(err, 'Tente de novo.')}`)
+      }
+    }
+    const done = added.length > 0 ? [`${names.format(added)} ${added.length === 1 ? 'entrou' : 'entraram'} no time.`] : []
+    setNotice({ kind: failed.length > 0 ? 'error' : 'ok', text: [...done, ...failed].join(' ') })
+    await load()
+    setBusy(false)
+  }
+
   async function eventSaved() {
     await load()
     setEditingEvent(false)
@@ -129,17 +164,13 @@ function TeamEditPage() {
     )
 
   function pick(person: TeamCandidate) {
-    if (sheet?.kind === 'add') {
-      void run(() => addToTeam(id, person.id), `${person.name} entrou no time.`)
-    } else if (sheet?.kind === 'replace') {
+    if (sheet?.kind === 'replace') {
       if (person.otherEvents.length > 0) setSheet({ kind: 'place', out: sheet.out, person })
       else void replace(sheet.out, person, null)
     }
   }
 
-  // "Ajustar escala" reabre no mês deste evento.
-  const month = team ? `?mes=${team.event.arrivesAt.slice(0, 7)}` : ''
-  const backTo = params.get('de') === 'pendencias' ? '/pendencias' : `/ajustar-escala${month}`
+  const backTo = backPath(params.get('de'), team)
   // Quem marcou que não pode vai para o fim, mas o admin ainda pode escolher. O sort
   // mantém a ordem da API dentro de cada grupo.
   const candidates = [...(team?.candidates ?? [])].sort((a, b) => Number(a.blocked) - Number(b.blocked))
@@ -189,7 +220,7 @@ function TeamEditPage() {
               <TeamStats min={team.minVolunteers} current={team.people.length} />
             </div>
             <button type="button" className="button-secondary" disabled={busy} onClick={() => setSheet({ kind: 'add' })}>
-              + Adicionar pessoa
+              + Adicionar pessoas
             </button>
 
             <div className="team-edit-part">
@@ -266,15 +297,24 @@ function TeamEditPage() {
             label="Editar time"
             title={sheet ? sheetTitle(sheet) : ''}
             tall={sheet !== null && sheet.kind !== 'coordinator'}
+            top={sheet?.kind === 'coordinator'}
           >
             {/* A chave recria a lista a cada passo: ela abre sempre do começo. */}
             <div key={sheet?.kind} className="date-list">
-              {(sheet?.kind === 'add' || sheet?.kind === 'replace') && (
+              {sheet?.kind === 'add' && (
                 <CandidateList
                   candidates={candidates}
-                  // Ao trocar, quem já serve no mês aparece: os dois podem trocar de lugar.
-                  defaultFilters={sheet.kind === 'add' ? ['notScheduled', 'notBlocked'] : ['notBlocked']}
-                  hintFor={candidateHint}
+                  defaultFilters={['notScheduled', 'notBlocked']}
+                  detailsFor={candidateDetails}
+                  onAdd={(people) => void addAll(people)}
+                />
+              )}
+              {sheet?.kind === 'replace' && (
+                <CandidateList
+                  candidates={candidates}
+                  // Quem já serve no mês aparece: os dois podem trocar de lugar.
+                  defaultFilters={['notBlocked']}
+                  detailsFor={candidateDetails}
                   onPick={pick}
                 />
               )}

@@ -135,6 +135,12 @@ a.sched-item:focus-visible {
   color: var(--ok);
 }
 
+/* Só os admins veem: âmbar, para não passar por pronta */
+.sched-badge-draft {
+  background: #fef3c7;
+  color: #92400e;
+}
+
 .sched-badge-not-built {
   background: #e2e8f0;
   color: var(--muted);
