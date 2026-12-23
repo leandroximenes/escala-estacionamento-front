@@ -9,10 +9,6 @@
   text-align: left;
 }
 
-.sheet-option-count {
-  color: var(--primary);
-}
-
 .sheet-option-hint {
   color: var(--muted);
   font-size: 0.875rem;

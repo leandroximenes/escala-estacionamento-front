@@ -6,30 +6,43 @@ export type WizardProgress = {
   /** O algoritmo está pronto para montar. */
   ready: boolean
   built: boolean
-  /** Escala feita fora do app; só vale com built. */
+  /** Montada, mas ainda rascunho; só vale com built, como as duas abaixo. */
+  draft: boolean
+  /** Escala feita fora do app. */
   imported: boolean
+  /** Escala montada à mão. */
+  manual: boolean
 }
+
+/** Como montar o mês, enquanto ele não tem escala. */
+export type BuildMethod = 'algorithm' | 'manual'
 
 type Props = {
   current: number // 1 a 4
   /** null = ainda carregando: nenhuma etapa aparece como feita. */
   progress: WizardProgress | null
+  /** O caminho escolhido na etapa 3; com a escala montada, vale o dela. */
+  method: BuildMethod
   onSelect: (step: number) => void
 }
 
 /**
  * As 4 etapas de "Gerar escala" como um fluxo. A 3ª se abre nas formas de
- * fazer a escala, com a do mês em destaque: informa qual é, não é uma escolha.
+ * fazer a escala, com a do mês em destaque: informa qual é; a escolha fica na própria etapa.
  */
-function WizardSteps({ current, progress, onSelect }: Props) {
+function WizardSteps({ current, progress, method, onSelect }: Props) {
   const built = !!progress?.built
-  const answered = built || !!progress?.answered
-  const assembled = built || !!progress?.ready
+  const official = built && !progress?.draft
+  const imported = built && !!progress?.imported
+  const manual = built ? !!progress?.manual : method === 'manual'
+  const answered = official || !!progress?.answered
+  // O rascunho manual ainda está sendo preenchido: só fica feito quando é oficial.
+  const assembled = official || (!manual && (built || !!progress?.ready))
   // Altura de cada caminho na bifurcação (o meio de cada linha da pilha).
   const paths = [
-    { icon: '📥', name: 'Importada', y: 17, active: built && !!progress?.imported },
-    { icon: '🤖', name: 'Algoritmo', y: 50, active: !!progress && !(built && progress.imported) },
-    { icon: '✍️', name: 'Manual', y: 83, active: false, soon: true },
+    { icon: '📥', name: 'Importada', y: 17, active: imported },
+    { icon: '🤖', name: 'Algoritmo', y: 50, active: !!progress && !imported && !manual },
+    { icon: '✍️', name: 'Manual', y: 83, active: !!progress && manual },
   ]
   const used = paths.find((p) => p.active)
 
@@ -64,15 +77,12 @@ function WizardSteps({ current, progress, onSelect }: Props) {
         {paths.map((p) => (
           <span key={p.name} className={p.active ? 'flow-path flow-path-active' : 'flow-path'}>
             <span aria-hidden="true">{p.icon}</span>
-            <span>
-              {p.name}
-              {p.soon && <small>Em breve</small>}
-            </span>
+            <span>{p.name}</span>
           </span>
         ))}
       </button>
       <Fork paths={paths} done={assembled} join />
-      {step(4, '📋', 'Resultado', built)}
+      {step(4, '📋', 'Resultado', official)}
     </nav>
   )
 }

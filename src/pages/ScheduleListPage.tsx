@@ -48,7 +48,9 @@ function ScheduleListPage() {
                     <span className="sched-item-hint">Montada em {dayMonth(localDate(m.scheduleBuiltAt))}</span>
                   )}
                 </span>
-                {m.scheduleBuiltAt ? (
+                {m.scheduleIsDraft ? (
+                  <span className="sched-badge sched-badge-draft">Rascunho</span>
+                ) : m.scheduleBuiltAt ? (
                   <span className="sched-badge sched-badge-built">Escala montada</span>
                 ) : (
                   <span className="sched-badge sched-badge-not-built">Não montada</span>

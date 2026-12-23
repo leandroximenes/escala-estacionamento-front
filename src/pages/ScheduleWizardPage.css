@@ -97,6 +97,39 @@
   border-color: var(--error);
 }
 
+.wiz-panel-draft {
+  border-color: #d97706;
+}
+
+.wiz-warning {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.875rem;
+}
+
+.wiz-warning > p {
+  margin: 0;
+}
+
+.wiz-delete {
+  color: var(--error);
+}
+
+.wiz-method {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.wiz-method p {
+  margin: 0;
+}
+
 .wiz-panel-title {
   font-weight: 600;
 }
@@ -115,7 +148,7 @@
   padding-left: 1.25rem;
 }
 
-/* Página 4: times do rascunho, agrupados por dia com uma linha entre os dias. */
+/* Página 4: grupos de "Fora da escala", com uma linha entre eles. */
 .wiz-day {
   display: flex;
   flex-direction: column;
@@ -133,27 +166,7 @@
   font-size: 0.9375rem;
 }
 
-.wiz-teams {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.wiz-teams p {
-  margin: 0;
-}
-
-.wiz-team-event {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.5rem;
-  align-items: baseline;
-}
-
-/* Nomes do time em etiquetas lado a lado; o coordenador em azul. */
+/* Nomes em etiquetas lado a lado. */
 .wiz-chips {
   display: flex;
   flex-wrap: wrap;
@@ -172,21 +185,10 @@
   white-space: nowrap;
 }
 
-.wiz-chip-coord {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: #fff;
-  font-weight: 600;
-}
-
 .wiz-chip-out {
   border-color: rgb(15 23 42 / 0.15);
   background: var(--surface);
   color: var(--muted);
-}
-
-.wiz-chip abbr {
-  text-decoration: none;
 }
 
 .wiz-nav {

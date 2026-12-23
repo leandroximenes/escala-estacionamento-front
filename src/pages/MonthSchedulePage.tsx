@@ -75,7 +75,7 @@ function MonthSchedulePage({ adjust = false }: { adjust?: boolean }) {
               ›
             </button>
           </nav>
-          <TeamDays events={shown.events} userId={state.user.id} editable={adjust} />
+          <TeamDays events={shown.events} userId={state.user.id} editTo={adjust ? (id) => `/ajustar-escala/${id}` : undefined} />
         </>
       )}
     </main>

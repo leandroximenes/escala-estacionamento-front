@@ -94,11 +94,6 @@
   text-align: left;
 }
 
-.flow-path small {
-  display: block;
-  font-size: 0.625rem;
-}
-
 .flow-path-active {
   border: 2px solid var(--primary);
   background: var(--surface);

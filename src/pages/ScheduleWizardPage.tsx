@@ -3,15 +3,19 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import {
   ApiError,
   buildSchedule,
+  createManualSchedule,
+  deleteScheduleDraft,
   generateAlgorithm,
   getAlgorithmState,
   getEventAvailability,
   getMonth,
   getNotAnswered,
   getScheduleDraft,
+  makeScheduleOfficial,
   markUnavailable,
   type AlgorithmState,
   type BuildResult,
+  type DraftEvent,
   type LeftOutGroup,
   type LeftOutPerson,
   type EventAvailability,
@@ -20,19 +24,24 @@ import {
   type ScheduleDraft,
   type ScheduleEvent,
 } from "../api/client";
+import { useAuth } from "../auth/AuthContext";
 import Avatar from "../components/Avatar";
+import ConfirmDialog from "../components/ConfirmDialog";
 import PageHeader from "../components/PageHeader";
+import RadioOptions from "../components/RadioOptions";
 import RuleText from "../components/RuleText";
 import {
   brasiliaNow,
-  groupByDay,
   localDate,
   monthTitle,
   shortDate,
   weekdayDayMonth,
 } from "../components/scheduleFormat";
-import TeamStats from "../components/TeamStats";
-import WizardSteps, { type WizardProgress } from "../components/WizardSteps";
+import TeamDays from "../components/TeamDays";
+import WizardSteps, {
+  type BuildMethod,
+  type WizardProgress,
+} from "../components/WizardSteps";
 import "./AdminPage.css";
 import "./MonthsPage.css";
 import "./ScheduleWizardPage.css";
@@ -85,7 +94,10 @@ function ScheduleWizardPage() {
   );
   const forbidden = useForbidden();
 
-  // Abre onde o trabalho parou: escala já montada → página 4; algoritmo
+  const [method, setMethod] = useState<BuildMethod>("algorithm");
+
+  // Abre onde o trabalho parou: rascunho manual → página 3, onde ele é
+  // preenchido; escala já montada de outra forma → página 4; algoritmo
   // gerando, ou a última geração falhou → página 3; senão (inclusive sem
   // nenhum algoritmo ainda, começando do zero), do começo.
   useEffect(() => {
@@ -95,9 +107,10 @@ function ScheduleWizardPage() {
       getScheduleDraft(id, ctrl.signal),
       getAlgorithmState(id, ctrl.signal),
     ])
-      .then(([draft, state]) =>
-        goTo(draft.source ? 4 : algorithmInProgress(state) ? 3 : 1),
-      )
+      .then(([{ source }, state]) => {
+        if (source) goTo(source.manual && source.isDraft ? 3 : 4);
+        else goTo(algorithmInProgress(state) ? 3 : 1);
+      })
       .catch((err: unknown) => {
         if (!ctrl.signal.aborted && !forbidden(err)) goTo(1);
       });
@@ -119,7 +132,10 @@ function ScheduleWizardPage() {
             answered: pending.length === 0,
             ready: action === "ready",
             built: source !== null,
-            imported: source !== null && source.baseId === null,
+            draft: source !== null && source.isDraft,
+            imported:
+              source !== null && source.baseId === null && !source.manual,
+            manual: source !== null && source.manual,
           }),
         )
         .catch(() => undefined),
@@ -151,16 +167,33 @@ function ScheduleWizardPage() {
 
       {chosen && (
         <>
-          <WizardSteps current={step} progress={progress} onSelect={goTo} />
+          <WizardSteps
+            current={step}
+            progress={progress}
+            method={method}
+            onSelect={goTo}
+          />
 
           {step === 1 && <NotAnsweredStep monthId={id} onChange={loadProgress} />}
           {step === 2 && <AvailabilityStep monthId={id} />}
-          {step === 3 && <AlgorithmStep monthId={id} onGenerated={loadProgress} />}
+          {step === 3 && (
+            <AssemblyStep
+              monthId={id}
+              method={method}
+              onMethod={setMethod}
+              onChange={loadProgress}
+            />
+          )}
           {step === 4 && (
             <ResultStep
               monthId={id}
+              method={method}
               onBack={() => goTo(3)}
-              onBuilt={loadProgress}
+              onChange={loadProgress}
+              onDeleted={() => {
+                setMethod("algorithm");
+                goTo(3);
+              }}
             />
           )}
 
@@ -343,6 +376,225 @@ function AvailabilityStep({ monthId }: { monthId: number }) {
 
 // --- Página 3 ---
 
+/** Os times do rascunho ou da escala oficial; com `from`, cada evento tem "Editar" e volta para cá. */
+function DraftTeams({
+  events,
+  from,
+}: {
+  events: DraftEvent[];
+  from?: "montagem" | "resultado";
+}) {
+  const { state } = useAuth();
+  const now = brasiliaNow();
+  return (
+    <TeamDays
+      events={events.map((ev) => ({ ...ev, finished: ev.leavesAt <= now }))}
+      userId={state.status === "authenticated" ? state.user.id : 0}
+      editTo={from && ((id) => `/ajustar-escala/${id}?de=${from}`)}
+    />
+  );
+}
+
+const DRAFT_ERRORS: Record<string, string> = {
+  schedule_not_built: "Outro admin já excluiu este rascunho.",
+  schedule_official: "Outro admin já tornou esta escala oficial.",
+};
+
+const MANUAL_ERRORS: Record<string, string> = {
+  no_events:
+    "O formulário deste mês não tem eventos. Crie os eventos antes de montar a escala.",
+  schedule_built: "A escala deste mês já foi montada por outro admin.",
+};
+
+/**
+ * Página 3: muda conforme o mês. Sem escala, pergunta como montar e mostra só
+ * o caminho escolhido; com um rascunho manual, é onde os times são preenchidos.
+ */
+function AssemblyStep({
+  monthId,
+  method,
+  onMethod,
+  onChange,
+}: {
+  monthId: number;
+  method: BuildMethod;
+  onMethod: (method: BuildMethod) => void;
+  onChange: () => void;
+}) {
+  const forbidden = useForbidden();
+  const [draft, setDraft] = useState<ScheduleDraft | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const [error, setError] = useState("");
+
+  const load = useCallback(
+    (signal?: AbortSignal) =>
+      getScheduleDraft(monthId, signal)
+        .then(setDraft)
+        .catch((err: unknown) => {
+          if (!signal?.aborted && !forbidden(err)) setLoadError(true);
+        }),
+    [monthId, forbidden],
+  );
+  useEffect(() => {
+    const ctrl = new AbortController();
+    void load(ctrl.signal);
+    return () => ctrl.abort();
+  }, [load]);
+
+  const start = async () => {
+    setStarting(true);
+    setError("");
+    try {
+      setDraft(await createManualSchedule(monthId));
+    } catch (err) {
+      if (forbidden(err)) return;
+      const code = err instanceof ApiError ? err.code : "";
+      setError(
+        MANUAL_ERRORS[code] ?? "Não foi possível começar. Tente de novo.",
+      );
+      if (code === "schedule_built") await load();
+    } finally {
+      setStarting(false);
+      onChange();
+    }
+  };
+
+  const source = draft?.source;
+  const other: BuildMethod = source?.manual ? "algorithm" : "manual";
+  const otherName = other === "manual" ? "manual" : "algoritmo";
+
+  /** Exclui o rascunho: sem escala, a página volta a perguntar como montar, já no outro caminho. */
+  const switchMethod = async () => {
+    setConfirming(false);
+    setSwitching(true);
+    setError("");
+    try {
+      await deleteScheduleDraft(monthId);
+      onMethod(other);
+      await load();
+    } catch (err) {
+      if (forbidden(err)) return;
+      const known = err instanceof ApiError && DRAFT_ERRORS[err.code];
+      setError(known || "Não foi possível excluir o rascunho. Tente de novo.");
+      if (known) await load();
+    } finally {
+      setSwitching(false);
+      onChange();
+    }
+  };
+
+  return (
+    <section className="wiz-page" aria-labelledby="wiz-p3">
+      <h2 id="wiz-p3" className="wiz-page-title">
+        Montagem
+      </h2>
+      {loadError && (
+        <p className="sched-error" role="alert">
+          Não foi possível carregar a escala. Tente de novo.
+        </p>
+      )}
+      {!draft && !loadError && <p className="sched-muted">Carregando…</p>}
+
+      {draft && !source && (
+        <div className="wiz-method">
+          <p id="wiz-method" className="wiz-panel-title">
+            Como montar esta escala?
+          </p>
+          <RadioOptions
+            options={[
+              { value: "algorithm", label: "Algoritmo" },
+              { value: "manual", label: "Manual" },
+            ]}
+            value={method}
+            onChange={(m) => {
+              setError("");
+              onMethod(m);
+            }}
+            labelledBy="wiz-method"
+          />
+        </div>
+      )}
+      {error && (
+        <p className="sched-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      {draft && !source && method === "manual" && (
+        <div className="wiz-panel">
+          <p className="wiz-panel-title">✍️ Montar à mão</p>
+          <p className="sched-muted">
+            Os times começam vazios, e você escolhe quem serve em cada evento.
+            Só os admins veem a escala até você torná-la oficial.
+          </p>
+          <button
+            type="button"
+            className="button-primary"
+            onClick={start}
+            disabled={starting}
+          >
+            {starting ? "Começando…" : "Começar a montar"}
+          </button>
+        </div>
+      )}
+
+      {source?.isDraft && (
+        <div className="wiz-warning" role="note">
+          <p>
+            ⚠️ Para trocar a forma de montagem para {otherName}, é preciso excluir
+            este rascunho. Os times serão perdidos.
+          </p>
+          <button
+            type="button"
+            className="button-secondary"
+            disabled={switching}
+            onClick={() => setConfirming(true)}
+          >
+            {switching ? "Excluindo…" : `Trocar forma de montagem para ${otherName}`}
+          </button>
+          <ConfirmDialog
+            open={confirming}
+            title={`Trocar forma de montagem para ${otherName}?`}
+            message="O rascunho será excluído, e todos os times deste mês serão perdidos."
+            confirmLabel="Excluir e trocar"
+            danger
+            onConfirm={() => void switchMethod()}
+            onCancel={() => setConfirming(false)}
+          />
+        </div>
+      )}
+
+      {draft && source?.manual && source.isDraft && (
+        <>
+          <div className="wiz-panel wiz-panel-draft">
+            <p className="wiz-panel-title">✍️ Rascunho manual</p>
+            <p className="sched-muted">
+              Só os admins veem esta escala. Preencha os times e toque em
+              “Próximo” para torná-la oficial.
+            </p>
+          </div>
+          <DraftTeams events={draft.events} from="montagem" />
+        </>
+      )}
+      {source?.manual && !source.isDraft && (
+        <div className="wiz-panel wiz-panel-ok">
+          <p className="wiz-panel-title">✓ Escala montada à mão</p>
+          <p className="sched-muted">
+            Para mudar um time, use “Ajustar escala”, no menu.
+          </p>
+        </div>
+      )}
+
+      {draft && (source ? !source.manual : method === "algorithm") && (
+        <AlgorithmStep monthId={monthId} onGenerated={onChange} />
+      )}
+    </section>
+  );
+}
+
 function RuleList({
   title,
   hint,
@@ -446,10 +698,7 @@ function AlgorithmStep({
   };
 
   return (
-    <section className="wiz-page" aria-labelledby="wiz-p3">
-      <h2 id="wiz-p3" className="wiz-page-title">
-        Montagem
-      </h2>
+    <>
       {loadError && (
         <p className="sched-error" role="alert">
           Não foi possível carregar o estado do algoritmo. Tente de novo.
@@ -484,7 +733,7 @@ function AlgorithmStep({
           )}
         </>
       )}
-    </section>
+    </>
   );
 }
 
@@ -589,53 +838,108 @@ function AlgorithmPanel({ state, starting, onGenerate }: PanelProps) {
 
 // --- Página 4 ---
 
+/** O que falta no rascunho, para avisar (sem impedir) antes de torná-lo oficial. */
+function missingWarnings(events: DraftEvent[]) {
+  const now = brasiliaNow();
+  const open = events.filter((ev) => ev.leavesAt > now);
+  const below = open.filter((ev) => ev.people.length < ev.minVolunteers).length;
+  const leaderless = open.filter((ev) => ev.coordinatorId === null).length;
+  const count = (n: number) => `${n} ${n === 1 ? "evento" : "eventos"}`;
+  return [
+    ...(below > 0 ? [`⚠️ ${count(below)} abaixo do mínimo de pessoas.`] : []),
+    ...(leaderless > 0 ? [`⚠️ ${count(leaderless)} sem coordenador.`] : []),
+  ];
+}
+
 function ResultStep({
   monthId,
+  method,
   onBack,
-  onBuilt,
+  onChange,
+  onDeleted,
 }: {
   monthId: number;
+  method: BuildMethod;
   onBack: () => void;
-  onBuilt: () => void;
+  onChange: () => void;
+  onDeleted: () => void;
 }) {
   const forbidden = useForbidden();
   const [draft, setDraft] = useState<ScheduleDraft | null>(null);
   const [result, setResult] = useState<BuildResult | null>(null);
-  const [building, setBuilding] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<"official" | "delete" | null>(
+    null,
+  );
   const [notReady, setNotReady] = useState(false);
   const [error, setError] = useState("");
 
+  const load = useCallback(
+    (signal?: AbortSignal) =>
+      getScheduleDraft(monthId, signal)
+        .then(setDraft)
+        .catch((err: unknown) => {
+          if (!signal?.aborted && !forbidden(err))
+            setError("Não foi possível carregar a escala. Tente de novo.");
+        }),
+    [monthId, forbidden],
+  );
   useEffect(() => {
     const ctrl = new AbortController();
-    getScheduleDraft(monthId, ctrl.signal)
-      .then(setDraft)
-      .catch((err: unknown) => {
-        if (!ctrl.signal.aborted && !forbidden(err))
-          setError("Não foi possível carregar o rascunho. Tente de novo.");
-      });
+    void load(ctrl.signal);
     return () => ctrl.abort();
-  }, [monthId, forbidden]);
+  }, [load]);
 
   const build = async () => {
-    setBuilding(true);
+    setBusy(true);
     setError("");
     setNotReady(false);
     try {
       const res = await buildSchedule(monthId);
       setResult(res);
       setDraft(res.draft);
-      onBuilt();
+      onChange();
     } catch (err) {
       if (forbidden(err)) return;
-      if (err instanceof ApiError && err.code === "algorithm_not_ready")
-        setNotReady(true);
-      else setError("Não foi possível montar a escala. Tente de novo.");
+      const code = err instanceof ApiError ? err.code : "";
+      if (code === "algorithm_not_ready") setNotReady(true);
+      else if (code === "schedule_built") {
+        setError("A escala deste mês já foi montada por outro admin.");
+        await load();
+        onChange();
+      } else setError("Não foi possível montar a escala. Tente de novo.");
     } finally {
-      setBuilding(false);
+      setBusy(false);
     }
   };
 
-  const generated = draft?.source != null;
+  /** Tornar oficial ou excluir. Num 409, outro admin mudou a escala: recarrega. */
+  const change = async (action: () => Promise<void>) => {
+    setConfirming(null);
+    setResult(null);
+    setError("");
+    setBusy(true);
+    try {
+      await action();
+    } catch (err) {
+      if (forbidden(err)) return;
+      const known = err instanceof ApiError && DRAFT_ERRORS[err.code];
+      setError(known || "Não foi possível salvar. Tente de novo.");
+      if (known) await load();
+    } finally {
+      setBusy(false);
+      onChange();
+    }
+  };
+  const makeOfficial = () =>
+    change(async () => setDraft(await makeScheduleOfficial(monthId)));
+  const remove = () =>
+    change(async () => {
+      await deleteScheduleDraft(monthId);
+      onDeleted();
+    });
+
+  const source = draft?.source;
 
   return (
     <section className="wiz-page" aria-labelledby="wiz-p4">
@@ -656,11 +960,7 @@ function ResultStep({
               <li key={i}>{e.message}</li>
             ))}
           </ul>
-          <p className="sched-muted">
-            {generated
-              ? "O rascunho anterior continua como estava."
-              : "Nenhum rascunho foi gravado."}
-          </p>
+          <p className="sched-muted">Nenhuma escala foi gravada.</p>
         </div>
       )}
       {notReady && (
@@ -677,75 +977,92 @@ function ResultStep({
         </p>
       )}
 
-      {/* Com a escala pronta não há "Montar de novo": o rascunho fica como está. */}
-      {!generated && (
+      {draft && !source && method === "algorithm" && (
         <button
           type="button"
           className="button-primary"
           onClick={build}
-          disabled={building}
+          disabled={busy}
         >
-          {building ? "Montando…" : "Montar a escala"}
+          {busy ? "Montando…" : "Montar a escala"}
         </button>
       )}
-
-      {generated && draft && (
-        <section className="sched-card">
-          <h3 className="wiz-subtitle">Rascunho</h3>
-          {groupByDay(draft.events).map(([day, events]) => (
-            <div key={day} className="wiz-day">
-              <h4 className="wiz-day-title">{weekdayDayMonth(day)}</h4>
-              <ul className="wiz-teams">
-                {events.map((ev) => (
-                  <li key={ev.id}>
-                    <p className="wiz-team-event">
-                      <strong>{ev.name}</strong>
-                      <span className="sched-item-hint">
-                        {ev.arrivesAt.slice(11, 16)} às{" "}
-                        {ev.leavesAt.slice(11, 16)}
-                      </span>
-                    </p>
-                    <TeamStats
-                      min={ev.minVolunteers}
-                      current={ev.people.length}
-                      finished={ev.leavesAt <= brasiliaNow()}
-                    />
-                    {ev.people.length === 0 ? (
-                      <p className="sched-muted">Ninguém escalado</p>
-                    ) : (
-                      <ul className="wiz-chips">
-                        {/* O coordenador primeiro, depois os demais na ordem do time. */}
-                        {[...ev.people]
-                          .sort(
-                            (x, y) =>
-                              Number(y.id === ev.coordinatorId) -
-                              Number(x.id === ev.coordinatorId),
-                          )
-                          .map((p) =>
-                            p.id === ev.coordinatorId ? (
-                              <li
-                                key={p.id}
-                                className="wiz-chip wiz-chip-coord"
-                              >
-                                {p.name} <abbr title="Coordenador">(C)</abbr>
-                              </li>
-                            ) : (
-                              <li key={p.id} className="wiz-chip">
-                                {p.name}
-                              </li>
-                            ),
-                          )}
-                      </ul>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </section>
+      {draft && !source && method === "manual" && (
+        <div className="wiz-panel">
+          <p className="wiz-panel-title">A escala ainda não foi começada</p>
+          <p className="sched-muted">
+            Na “Montagem”, toque em “Começar a montar”.
+          </p>
+          <button type="button" className="button-secondary" onClick={onBack}>
+            ‹ Ir para a Montagem
+          </button>
+        </div>
       )}
 
-      {generated && draft && <LeftOut people={draft.leftOut ?? []} />}
+      {draft && source && (
+        <>
+          {source.isDraft ? (
+            <div className="wiz-panel wiz-panel-draft">
+              <p>
+                <span className="sched-badge sched-badge-draft">Rascunho</span>
+              </p>
+              <p className="sched-muted">Só os admins veem esta escala.</p>
+              <button
+                type="button"
+                className="button-primary"
+                disabled={busy}
+                onClick={() => setConfirming("official")}
+              >
+                Tornar oficial
+              </button>
+              <button
+                type="button"
+                className="button-secondary wiz-delete"
+                disabled={busy}
+                onClick={() => setConfirming("delete")}
+              >
+                Excluir rascunho
+              </button>
+            </div>
+          ) : (
+            <div className="wiz-panel wiz-panel-ok">
+              <p>
+                <span className="sched-badge sched-badge-built">Oficial</span>
+              </p>
+              <p className="sched-muted">
+                Todos veem esta escala. Para mudar um time, use “Ajustar
+                escala”, no menu.
+              </p>
+            </div>
+          )}
+          <DraftTeams
+            events={draft.events}
+            from={source.isDraft ? "resultado" : undefined}
+          />
+          <LeftOut people={draft.leftOut ?? []} />
+
+          <ConfirmDialog
+            open={confirming === "official"}
+            title="Tornar a escala oficial?"
+            message={[
+              ...missingWarnings(draft.events),
+              "Todos passam a ver a escala, e ela não volta a ser rascunho. Os times ainda podem mudar em “Ajustar escala”.",
+            ]}
+            confirmLabel="Tornar oficial"
+            onConfirm={() => void makeOfficial()}
+            onCancel={() => setConfirming(null)}
+          />
+          <ConfirmDialog
+            open={confirming === "delete"}
+            title="Excluir o rascunho?"
+            message="Todos os times deste mês serão perdidos. Depois, você pode montar a escala de novo, pelo algoritmo ou à mão."
+            confirmLabel="Excluir"
+            danger
+            onConfirm={() => void remove()}
+            onCancel={() => setConfirming(null)}
+          />
+        </>
+      )}
     </section>
   );
 }

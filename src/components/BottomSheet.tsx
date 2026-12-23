@@ -12,6 +12,8 @@ type Props = {
   crumbs?: ReactNode
   /** Ocupa a tela até perto do topo, com altura fixa: para listas que mudam de tamanho com filtros. */
   tall?: boolean
+  /** No topo da tela, como a `tall`, mas da altura do conteúdo: para listas curtas. */
+  top?: boolean
   children: ReactNode
 }
 
@@ -19,7 +21,7 @@ type Props = {
  * Painel que sobe de baixo, no mesmo visual do DatePicker. Fecha pelo ×, pela
  * tecla Esc ou tocando fora. O conteúdo só é montado enquanto está aberto.
  */
-function BottomSheet({ open, onClose, label, title, crumbs, tall = false, children }: Props) {
+function BottomSheet({ open, onClose, label, title, crumbs, tall = false, top = false, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -31,7 +33,7 @@ function BottomSheet({ open, onClose, label, title, crumbs, tall = false, childr
   return (
     <dialog
       ref={dialog}
-      className={tall ? 'date-sheet date-sheet-tall' : 'date-sheet'}
+      className={['date-sheet', (tall || top) && 'date-sheet-top', tall && 'date-sheet-tall'].filter(Boolean).join(' ')}
       aria-label={label}
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && dialog.current?.close()}

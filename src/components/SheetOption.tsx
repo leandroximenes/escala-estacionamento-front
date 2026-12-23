@@ -3,8 +3,6 @@ import './SheetOption.css'
 
 type Props = {
   label: string
-  /** Quantas vezes a pessoa serve no mês, ao lado do nome; zero não aparece. */
-  count?: number
   /** Segunda linha, menor. */
   hint?: string
   selected?: boolean
@@ -13,7 +11,7 @@ type Props = {
 }
 
 /** Uma opção da lista de um BottomSheet. */
-function SheetOption({ label, count = 0, hint, selected, disabled, onClick }: Props) {
+function SheetOption({ label, hint, selected, disabled, onClick }: Props) {
   return (
     <button
       type="button"
@@ -22,15 +20,7 @@ function SheetOption({ label, count = 0, hint, selected, disabled, onClick }: Pr
       disabled={disabled}
       onClick={onClick}
     >
-      <span>
-        {label}
-        {count > 0 && (
-          <span className="sheet-option-count" aria-label={`, ${count} no mês`}>
-            {' '}
-            ({count})
-          </span>
-        )}
-      </span>
+      <span>{label}</span>
       {hint && <span className="sheet-option-hint">{hint}</span>}
     </button>
   )
