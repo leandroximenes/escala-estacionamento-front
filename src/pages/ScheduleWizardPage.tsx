@@ -441,18 +441,20 @@ function AlgorithmStep({ monthId }: { monthId: number }) {
               {error}
             </p>
           )}
-          <section className="sched-card">
-            <RuleList
-              title="Valem sempre"
-              hint="Formam o algoritmo base"
-              rules={state.generalRules}
-            />
-            <RuleList
-              title="Só nesta escala"
-              hint="Formam o complemento deste mês"
-              rules={state.temporaryRules}
-            />
-          </section>
+          {state.action !== "imported" && (
+            <section className="sched-card">
+              <RuleList
+                title="Valem sempre"
+                hint="Formam o algoritmo base"
+                rules={state.generalRules}
+              />
+              <RuleList
+                title="Só nesta escala"
+                hint="Formam o complemento deste mês"
+                rules={state.temporaryRules}
+              />
+            </section>
+          )}
         </>
       )}
     </section>
@@ -495,6 +497,17 @@ function AlgorithmPanel({ state, starting, onGenerate }: PanelProps) {
             Versão {v.id}, de {shortDate(localDate(v.createdAt))}
           </p>
         )}
+      </div>
+    );
+  }
+
+  if (action === "imported") {
+    return (
+      <div className="wiz-panel wiz-panel-ok">
+        <p className="wiz-panel-title">✓ Escala importada</p>
+        <p className="sched-muted">
+          Foi feita fora do app, sem o algoritmo.
+        </p>
       </div>
     );
   }
