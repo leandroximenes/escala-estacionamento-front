@@ -481,8 +481,8 @@ export type AlgorithmVersion = {
 export type VersionState = { signature: string; version: AlgorithmVersion | null }
 
 /** A única ação da página 3. */
-/** built: o formulário tem a escala montada e fica com as versões usadas nela. */
-export type AlgorithmAction = 'built' | 'generate_base' | 'generate_complement' | 'generating' | 'ready'
+/** built: o formulário tem a escala montada e fica com as versões usadas nela. imported: escala feita fora do app, sem algoritmo. */
+export type AlgorithmAction = 'built' | 'imported' | 'generate_base' | 'generate_complement' | 'generating' | 'ready'
 
 export type AlgorithmState = {
   action: AlgorithmAction
@@ -507,7 +507,8 @@ export function generateAlgorithm(monthId: number): Promise<AlgorithmState> {
 /** Evento do formulário com o time do rascunho. coordinatorId: null = ninguém coordena. */
 export type DraftEvent = MonthEvent & { people: Person[]; coordinatorId: number | null }
 
-export type DraftSource = { baseId: number; complementId: number | null; generatedBy: Person; generatedAt: string }
+/** baseId null = escala importada, feita fora do app. */
+export type DraftSource = { baseId: number | null; complementId: number | null; generatedBy: Person; generatedAt: string }
 
 /** Grupo de quem ficou fora: dispensado, cadastro incompleto, "não posso" em tudo, não respondeu, ou podia e não foi escalado. */
 export type LeftOutGroup =
@@ -527,7 +528,7 @@ export type BuildError = { message: string; ruleId: number | null; eventId: numb
 
 export type BuildResult = { ok: boolean; errors: BuildError[]; draft: ScheduleDraft }
 
-/** Página 4: roda o algoritmo (sem gastar tokens). Erro: 409 algorithm_not_ready. */
+/** Página 4: roda o algoritmo (sem gastar tokens). Erros: 409 algorithm_not_ready / schedule_built (escala importada). */
 export function buildSchedule(monthId: number): Promise<BuildResult> {
   return apiFetch<BuildResult>(`/api/admin/schedule/${monthId}/build`, { method: 'POST' })
 }

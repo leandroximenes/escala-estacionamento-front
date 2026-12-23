@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import type { Role } from '../api/client'
 import logo from '../assets/logo.svg'
@@ -10,21 +10,27 @@ import MySwaps from '../components/MySwaps'
 import './HomePage.css'
 
 // Itens do menu (☰) da home logada. Um item novo é só mais uma linha aqui;
-// `roles` diz quem vê o item (ausente = todos). Os itens restritos aparecem
-// depois dos de todos, separados por uma linha.
+// `roles` diz quem vê o item (ausente = todos). Uma linha separa os grupos; um
+// grupo sem nenhum item visível some junto com a linha.
 type MenuItem = { label: string; hint: string; to: string; icon: string; roles?: Role[] }
 
-const MENU: MenuItem[] = [
-  { label: 'Meus dados', hint: 'Nome, nascimento e WhatsApp', to: '/meus-dados', icon: '👤' },
-  { label: 'Minha disponibilidade', hint: 'Responder os formulários do mês', to: '/disponibilidade', icon: '🗓️' },
-  { label: 'Escala do mês', hint: 'Quem serve em cada dia', to: '/escala-do-mes', icon: '🚗' },
-  { label: 'Trocar escala', hint: 'Combinar uma troca com alguém', to: '/trocar', icon: '🔁' },
-  { label: 'Gerenciar equipe', hint: 'Papéis, situação e contato', to: '/equipe', icon: '👥', roles: ['admin'] },
-  { label: 'Formulários', hint: 'Criar e editar formulários do mês', to: '/meses', icon: '📋', roles: ['admin'] },
-  { label: 'Regras da escala', hint: 'Como montar a escala', to: '/regras', icon: '📏', roles: ['admin'] },
-  { label: 'Gerar escala', hint: 'Montar a escala do mês com a IA', to: '/escala', icon: '✨', roles: ['admin'] },
-  { label: 'Ajustar escala', hint: 'Mudar times já montados', to: '/ajustar-escala', icon: '✏️', roles: ['admin'] },
-  { label: 'Pendências', hint: 'O que espera por você', to: '/pendencias', icon: '⏳', roles: ['admin'] },
+const MENU: MenuItem[][] = [
+  [
+    { label: 'Meus dados', hint: 'Nome, nascimento e WhatsApp', to: '/meus-dados', icon: '👤' },
+    { label: 'Minha disponibilidade', hint: 'Responder os formulários do mês', to: '/disponibilidade', icon: '🗓️' },
+    { label: 'Escala do mês', hint: 'Quem serve em cada dia', to: '/escala-do-mes', icon: '🚗' },
+    { label: 'Trocar escala', hint: 'Combinar uma troca com alguém', to: '/trocar', icon: '🔁' },
+  ],
+  [
+    { label: 'Formulários', hint: 'Criar e editar formulários do mês', to: '/meses', icon: '📋', roles: ['admin'] },
+    { label: 'Regras da escala', hint: 'Como montar a escala', to: '/regras', icon: '📏', roles: ['admin'] },
+    { label: 'Gerar escala', hint: 'Montar a escala do mês com a IA', to: '/escala', icon: '✨', roles: ['admin'] },
+    { label: 'Ajustar escala', hint: 'Mudar times já montados', to: '/ajustar-escala', icon: '✏️', roles: ['admin'] },
+  ],
+  [
+    { label: 'Gerenciar equipe', hint: 'Papéis, situação e contato', to: '/equipe', icon: '👥', roles: ['admin'] },
+    { label: 'Pendências', hint: 'O que espera por você', to: '/pendencias', icon: '⏳', roles: ['admin'] },
+  ],
 ]
 
 function renderMenuItem(item: MenuItem) {
@@ -56,7 +62,9 @@ function HomePage() {
   }, [menuOpen])
 
   const user = state.status === 'authenticated' ? state.user : null
-  const restrictedItems = user ? MENU.filter((item) => item.roles?.includes(user.role)) : []
+  const menuGroups = user
+    ? MENU.map((group) => group.filter((item) => !item.roles || item.roles.includes(user.role))).filter((group) => group.length > 0)
+    : []
 
   return (
     <>
@@ -110,10 +118,12 @@ function HomePage() {
               </button>
             </div>
 
-            {MENU.filter((item) => !item.roles).map(renderMenuItem)}
-
-            {restrictedItems.length > 0 && <hr className="menu-divider" />}
-            {restrictedItems.map(renderMenuItem)}
+            {menuGroups.map((group, i) => (
+              <Fragment key={group[0].to}>
+                {i > 0 && <hr className="menu-divider" />}
+                {group.map(renderMenuItem)}
+              </Fragment>
+            ))}
 
             <button type="button" className="button-secondary menu-signout" onClick={() => void signOut()}>
               Sair
