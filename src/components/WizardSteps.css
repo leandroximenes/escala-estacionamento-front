@@ -1,0 +1,166 @@
+/* Barra de etapas de "Gerar escala", desenhada como um fluxo que cabe em 360px */
+.flow {
+  display: flex;
+  align-items: center;
+}
+
+.flow-step,
+.flow-paths {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.flow-step {
+  position: relative;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 4rem;
+}
+
+.flow-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 2px solid #cbd5e1;
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 1rem;
+}
+
+/* Feita: borda verde e um ✓, para não depender só da cor */
+.flow-done .flow-icon {
+  border-color: var(--ok);
+}
+
+.flow-step.flow-done::after,
+.flow-paths.flow-done .flow-path-active::after {
+  content: '✓' / '';
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--ok);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.flow-step.flow-done::after {
+  top: 0;
+  left: calc(50% + 0.5rem);
+}
+
+/* Atual: azul cheio */
+.flow-step[aria-current] {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.flow-step[aria-current] .flow-icon {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+/* Etapa 3: um caminho por linha, todos da mesma altura para casar com a bifurcação */
+.flow-paths {
+  gap: 0.25rem;
+  align-items: stretch;
+}
+
+.flow-path {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 2rem;
+  padding: 0 0.375rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 0.5rem;
+  line-height: 1.1;
+  text-align: left;
+}
+
+.flow-path small {
+  display: block;
+  font-size: 0.625rem;
+}
+
+.flow-path-active {
+  border: 2px solid var(--primary);
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.flow-paths.flow-done .flow-path-active {
+  border-color: var(--ok);
+}
+
+.flow-paths.flow-done .flow-path-active::after {
+  top: -0.5rem;
+  right: -0.375rem;
+}
+
+.flow-paths[aria-current] .flow-path-active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.flow-step:focus-visible,
+.flow-paths:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+.flow-line {
+  flex: 1;
+  min-width: 0.375rem;
+  height: 2px;
+  background: #cbd5e1;
+}
+
+.flow-line-done {
+  background: var(--ok);
+}
+
+.flow-fork {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0.625rem;
+  width: 0;
+  height: 6.5rem;
+}
+
+.flow-fork path {
+  fill: none;
+  stroke: #cbd5e1;
+  stroke-width: 1.5px;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.flow-fork .flow-fork-active {
+  stroke: var(--primary);
+  stroke-width: 2px;
+  stroke-dasharray: none;
+}
+
+.flow-fork .flow-fork-done {
+  stroke: var(--ok);
+}

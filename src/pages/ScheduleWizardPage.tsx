@@ -32,17 +32,12 @@ import {
   weekdayDayMonth,
 } from "../components/scheduleFormat";
 import TeamStats from "../components/TeamStats";
+import WizardSteps, { type WizardProgress } from "../components/WizardSteps";
 import "./AdminPage.css";
 import "./MonthsPage.css";
 import "./ScheduleWizardPage.css";
 
-/** As 4 etapas, cada uma com o ícone que aparece no lugar do número. */
-const STEPS = [
-  { name: "Pendentes", icon: "⏳" },
-  { name: "Disponíveis", icon: "🙋" },
-  { name: "Algoritmo", icon: "🤖" },
-  { name: "Resultado", icon: "📋" },
-] as const;
+const LAST_STEP = 4;
 
 /** Enquanto o algoritmo está sendo gerado, a página 3 consulta o estado neste intervalo. */
 const POLL_MS = 5000;
@@ -82,7 +77,7 @@ function ScheduleWizardPage() {
   const chosen = params.has("p");
   const step = Math.min(
     Math.max(Number(params.get("p")) || 1, 1),
-    STEPS.length,
+    LAST_STEP,
   );
   const goTo = useCallback(
     (p: number) => setParams({ p: String(p) }, { replace: true }),
@@ -109,6 +104,33 @@ function ScheduleWizardPage() {
     return () => ctrl.abort();
   }, [chosen, id, goTo, forbidden]);
 
+  // A situação das etapas, conferida a cada troca de página. Se falhar, a barra
+  // só fica sem os "feito": cada página mostra o próprio erro.
+  const [progress, setProgress] = useState<WizardProgress | null>(null);
+  const loadProgress = useCallback(
+    (signal?: AbortSignal) =>
+      Promise.all([
+        getNotAnswered(id, signal),
+        getAlgorithmState(id, signal),
+        getScheduleDraft(id, signal),
+      ])
+        .then(([pending, { action }, { source }]) =>
+          setProgress({
+            answered: pending.length === 0,
+            ready: action === "ready",
+            built: source !== null,
+            imported: source !== null && source.baseId === null,
+          }),
+        )
+        .catch(() => undefined),
+    [id],
+  );
+  useEffect(() => {
+    const ctrl = new AbortController();
+    void loadProgress(ctrl.signal);
+    return () => ctrl.abort();
+  }, [step, loadProgress]);
+
   const [title, setTitle] = useState("");
   useEffect(() => {
     const ctrl = new AbortController();
@@ -129,27 +151,18 @@ function ScheduleWizardPage() {
 
       {chosen && (
         <>
-          <nav className="wiz-steps" aria-label="Etapas">
-            {STEPS.map(({ name, icon }, i) => (
-              <button
-                key={name}
-                type="button"
-                className={`wiz-step${step === i + 1 ? " wiz-step-current" : ""}`}
-                aria-current={step === i + 1 ? "step" : undefined}
-                onClick={() => goTo(i + 1)}
-              >
-                <span className="wiz-step-number" aria-hidden="true">
-                  {icon}
-                </span>
-                <span className="wiz-step-name">{name}</span>
-              </button>
-            ))}
-          </nav>
+          <WizardSteps current={step} progress={progress} onSelect={goTo} />
 
-          {step === 1 && <NotAnsweredStep monthId={id} />}
+          {step === 1 && <NotAnsweredStep monthId={id} onChange={loadProgress} />}
           {step === 2 && <AvailabilityStep monthId={id} />}
-          {step === 3 && <AlgorithmStep monthId={id} />}
-          {step === 4 && <ResultStep monthId={id} onBack={() => goTo(3)} />}
+          {step === 3 && <AlgorithmStep monthId={id} onGenerated={loadProgress} />}
+          {step === 4 && (
+            <ResultStep
+              monthId={id}
+              onBack={() => goTo(3)}
+              onBuilt={loadProgress}
+            />
+          )}
 
           <div className="wiz-nav">
             {step > 1 ? (
@@ -163,7 +176,7 @@ function ScheduleWizardPage() {
             ) : (
               <span />
             )}
-            {step < STEPS.length && (
+            {step < LAST_STEP && (
               <button
                 type="button"
                 className="button-primary"
@@ -181,7 +194,13 @@ function ScheduleWizardPage() {
 
 // --- Página 1 ---
 
-function NotAnsweredStep({ monthId }: { monthId: number }) {
+function NotAnsweredStep({
+  monthId,
+  onChange,
+}: {
+  monthId: number;
+  onChange: () => void;
+}) {
   const forbidden = useForbidden();
   const [people, setPeople] = useState<NotAnsweredUser[] | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -216,6 +235,7 @@ function NotAnsweredStep({ monthId }: { monthId: number }) {
       }
     } finally {
       setBusy(null);
+      onChange();
     }
   };
 
@@ -362,7 +382,13 @@ const GENERATE_ERRORS: Record<string, string> = {
     "A escala deste mês já foi montada: ela fica com o algoritmo que usou.",
 };
 
-function AlgorithmStep({ monthId }: { monthId: number }) {
+function AlgorithmStep({
+  monthId,
+  onGenerated,
+}: {
+  monthId: number;
+  onGenerated: () => void;
+}) {
   const forbidden = useForbidden();
   const [state, setState] = useState<AlgorithmState | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -397,8 +423,9 @@ function AlgorithmStep({ monthId }: { monthId: number }) {
     return () => {
       clearInterval(timer);
       ctrl.abort();
+      onGenerated(); // terminou (ou saiu da página)
     };
-  }, [generating, load]);
+  }, [generating, load, onGenerated]);
 
   const generate = async () => {
     setStarting(true);
@@ -421,7 +448,7 @@ function AlgorithmStep({ monthId }: { monthId: number }) {
   return (
     <section className="wiz-page" aria-labelledby="wiz-p3">
       <h2 id="wiz-p3" className="wiz-page-title">
-        Regras × algoritmo
+        Montagem
       </h2>
       {loadError && (
         <p className="sched-error" role="alert">
@@ -565,9 +592,11 @@ function AlgorithmPanel({ state, starting, onGenerate }: PanelProps) {
 function ResultStep({
   monthId,
   onBack,
+  onBuilt,
 }: {
   monthId: number;
   onBack: () => void;
+  onBuilt: () => void;
 }) {
   const forbidden = useForbidden();
   const [draft, setDraft] = useState<ScheduleDraft | null>(null);
@@ -595,6 +624,7 @@ function ResultStep({
       const res = await buildSchedule(monthId);
       setResult(res);
       setDraft(res.draft);
+      onBuilt();
     } catch (err) {
       if (forbidden(err)) return;
       if (err instanceof ApiError && err.code === "algorithm_not_ready")
