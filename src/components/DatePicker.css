@@ -54,6 +54,17 @@
   box-shadow: 0 -4px 24px rgb(15 23 42 / 0.2);
 }
 
+/* Quase a tela toda, com uma folga em volta para parecer uma janela; a altura
+   não muda com o conteúdo */
+.date-sheet-tall {
+  width: calc(100% - 2rem);
+  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 3rem);
+  max-height: none;
+  margin: calc(env(safe-area-inset-top) + 1.5rem) auto auto;
+  padding-bottom: 0;
+  border-radius: 1rem;
+}
+
 .date-sheet[open] {
   display: flex;
   flex-direction: column;

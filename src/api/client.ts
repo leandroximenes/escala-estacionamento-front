@@ -635,15 +635,17 @@ export type EventRef = { id: number; name: string; arrivesAt: string; leavesAt: 
 /** Integrante. otherEvents: outros eventos do mês em que a pessoa serve. */
 export type TeamPerson = Person & { canCoordinate: boolean; companionName: string | null; otherEvents: EventRef[] }
 
-/** Quem pode entrar. blocked e answered só informam: o admin decide. */
+/** Quem pode entrar. blocked, answered e profileComplete só informam: o admin decide. */
 export type TeamCandidate = Person & {
   blocked: boolean // marcou que não pode neste evento
   answered: boolean // respondeu o formulário do mês
+  profileComplete: boolean // terminou o cadastro
+  canCoordinate: boolean
   companionName: string | null // quem serve junto; só informa
   otherEvents: EventRef[]
 }
 
-/** candidates: ativos, com o cadastro completo, de fora do time, primeiro quem não serve no mês. */
+/** candidates: ativos, mesmo sem terminar o cadastro, de fora do time, primeiro quem não serve no mês. */
 export type EventTeam = {
   monthId: number
   event: EventRef

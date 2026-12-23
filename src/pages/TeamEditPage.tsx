@@ -13,7 +13,9 @@ import {
   type TeamPerson,
 } from '../api/client'
 import BottomSheet from '../components/BottomSheet'
+import CandidateList from '../components/CandidateList'
 import ConfirmDialog from '../components/ConfirmDialog'
+import EventForm from '../components/EventForm'
 import PageHeader from '../components/PageHeader'
 import { brasiliaNow, dayMonth, eventWhen, weekdayDayMonth } from '../components/scheduleFormat'
 import SheetOption from '../components/SheetOption'
@@ -33,7 +35,7 @@ const ERRORS: Record<string, string> = {
   not_found: 'Evento não encontrado.',
   schedule_not_built: 'A escala deste mês ainda não foi montada.',
   event_finished: 'Esse evento já terminou: o time não muda mais.',
-  person_unavailable: 'Só quem está ativo e terminou o cadastro pode entrar num time.',
+  person_unavailable: 'Só quem está ativo pode entrar num time.',
   already_in_team: 'Essa pessoa já está no time.',
   not_in_team: 'O time mudou enquanto a tela estava aberta. Confira e tente de novo.',
 }
@@ -43,13 +45,14 @@ const errorText = (err: unknown, fallback: string) => (err instanceof ApiError &
 const shortWhen = (e: EventRef) => `${dayMonth(e.arrivesAt.slice(0, 10))} às ${e.arrivesAt.slice(11, 16)}`
 
 /** O que o admin precisa saber antes de escolher a pessoa. */
-function candidateHint({ blocked, answered, companionName, otherEvents }: TeamCandidate) {
+function candidateHint({ blocked, answered, profileComplete, companionName, otherEvents }: TeamCandidate) {
   const now = brasiliaNow()
   const past = otherEvents.filter((e) => e.leavesAt <= now)
   const next = otherEvents.filter((e) => e.leavesAt > now)
   return [
     blocked && 'marcou que não pode',
     !answered && 'não respondeu o formulário',
+    !profileComplete && 'não terminou o cadastro',
     companionName && `serve junto com ${companionName}`,
     past.length > 0 && `já serviu em ${past.map(shortWhen).join(' e ')}`,
     next.length > 0 && `vai servir em ${next.map(shortWhen).join(' e ')}`,
@@ -58,7 +61,7 @@ function candidateHint({ blocked, answered, companionName, otherEvents }: TeamCa
     .join(' · ')
 }
 
-/** /ajustar-escala/:eventId (só admin): muda o time na hora. `?de=pendencias` diz para onde voltar. */
+/** /ajustar-escala/:eventId (só admin): muda o time na hora e edita o evento, um de cada vez. `?de=pendencias` diz para onde voltar. */
 function TeamEditPage() {
   const { eventId } = useParams()
   const id = Number(eventId)
@@ -68,6 +71,7 @@ function TeamEditPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [removing, setRemoving] = useState<TeamPerson | null>(null)
+  const [editingEvent, setEditingEvent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const closeNotice = useCallback(() => setNotice(null), [])
@@ -109,6 +113,13 @@ function TeamEditPage() {
     setBusy(false)
   }
 
+  async function eventSaved() {
+    await load()
+    setEditingEvent(false)
+    setNotice({ kind: 'ok', text: 'Evento atualizado.' })
+    window.scrollTo(0, 0)
+  }
+
   const replace = (out: TeamPerson, person: TeamCandidate, swapEvent: EventRef | null) =>
     run(
       () => replaceInTeam(id, out.id, person.id, swapEvent?.id ?? null),
@@ -145,82 +156,101 @@ function TeamEditPage() {
       )}
       {!team && !loadError && <p className="sched-muted">Carregando…</p>}
 
-      {team && (
+      {/* Um de cada vez: o time some enquanto o evento é editado, para "Salvar evento" não se confundir com "Concluir". */}
+      {team && editingEvent && (
+        <section className="sched-section">
+          <h2 className="sched-title">Editar evento</h2>
+          <EventForm monthId={team.monthId} eventId={id} onSaved={eventSaved} onCancel={() => setEditingEvent(false)} />
+        </section>
+      )}
+
+      {team && !editingEvent && (
         <>
-          <div className="sched-card team-edit-event">
-            <strong>{weekdayDayMonth(team.event.arrivesAt.slice(0, 10))}</strong>
-            <span className="sched-item-hint">
-              {team.event.name} · {team.event.arrivesAt.slice(11, 16)} às {team.event.leavesAt.slice(11, 16)}
-            </span>
-            <TeamStats min={team.minVolunteers} current={team.people.length} />
-          </div>
-
-          <button type="button" className="button-secondary" disabled={busy} onClick={() => setSheet({ kind: 'add' })}>
-            Adicionar pessoa
-          </button>
-
-          <section className="sched-section">
-            <div className="sched-section-header">
-              <h2 className="sched-title">Coordenador</h2>
-            </div>
-            <div className="sched-item">
-              <span className={coordinator ? 'team-edit-name' : 'team-edit-name team-edit-none'}>
-                {coordinator?.name ?? 'Sem coordenador'}
-              </span>
-              <button
-                type="button"
-                className="button-secondary team-edit-button"
-                disabled={busy || team.people.length === 0}
-                onClick={() => setSheet({ kind: 'coordinator' })}
-              >
-                {coordinator ? 'Mudar' : 'Escolher'}
-              </button>
-            </div>
+          {/* Dois níveis: o evento e quem serve nele. O coordenador e os integrantes são partes do time. */}
+          <section className="sched-card team-edit-event">
+            <h2>{weekdayDayMonth(team.event.arrivesAt.slice(0, 10))}</h2>
+            <p className="team-edit-event-name">{team.event.name}</p>
+            <p className="sched-muted">
+              {team.event.arrivesAt.slice(11, 16)} às {team.event.leavesAt.slice(11, 16)}
+            </p>
+            <button
+              type="button"
+              className="button-secondary team-edit-event-button"
+              disabled={busy}
+              onClick={() => setEditingEvent(true)}
+            >
+              Editar evento
+            </button>
           </section>
 
-          <section className="sched-section">
-            <div className="sched-section-header">
-              <h2 className="sched-title">Time ({team.people.length})</h2>
+          <section className="sched-card team-edit-team">
+            <div>
+              <h2>Time</h2>
+              <TeamStats min={team.minVolunteers} current={team.people.length} />
             </div>
-            {team.people.length === 0 && <p className="sched-muted">Ninguém escalado.</p>}
-            <ul className="sched-list">
-              {team.people.map((p) => (
-                <li key={p.id} className="sched-item team-edit-person">
-                  <span className="team-edit-name">
-                    {p.name}
-                    {p.id === team.coordinatorId && (
-                      <>
-                        {' '}
-                        <abbr title="Coordenador">(C)</abbr>
-                      </>
-                    )}
-                    {p.companionName && (
-                      <span className="team-edit-companion">serve junto com {p.companionName}</span>
-                    )}
-                  </span>
-                  <span className="team-edit-actions">
-                    <button
-                      type="button"
-                      className="button-secondary team-edit-button"
-                      disabled={busy}
-                      aria-label={`Trocar ${p.name}`}
-                      onClick={() => setSheet({ kind: 'replace', out: p })}
-                    >
-                      Trocar
-                    </button>
-                    <button
-                      type="button"
-                      className="button-secondary team-edit-button team-edit-remove"
-                      disabled={busy}
-                      aria-label={`Remover ${p.name}`}
-                      onClick={() => setRemoving(p)}
-                    >
-                      Remover
-                    </button>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <button type="button" className="button-secondary" disabled={busy} onClick={() => setSheet({ kind: 'add' })}>
+              + Adicionar pessoa
+            </button>
+
+            <div className="team-edit-part">
+              <h3>Coordenador</h3>
+              <div className="team-edit-row">
+                <span className={coordinator ? 'team-edit-name' : 'team-edit-name team-edit-none'}>
+                  {coordinator?.name ?? 'Sem coordenador'}
+                </span>
+                <button
+                  type="button"
+                  className="button-secondary team-edit-button"
+                  disabled={busy || team.people.length === 0}
+                  onClick={() => setSheet({ kind: 'coordinator' })}
+                >
+                  {coordinator ? 'Mudar' : 'Escolher'}
+                </button>
+              </div>
+            </div>
+
+            <div className="team-edit-part">
+              <h3>Integrantes ({team.people.length})</h3>
+              {team.people.length === 0 && <p className="sched-muted">Ninguém escalado.</p>}
+              <ul className="team-edit-people">
+                {team.people.map((p) => (
+                  <li key={p.id} className="team-edit-row">
+                    <span className="team-edit-name">
+                      {p.name}
+                      {p.id === team.coordinatorId && (
+                        <>
+                          {' '}
+                          <abbr title="Coordenador">(C)</abbr>
+                        </>
+                      )}
+                      {p.companionName && (
+                        <span className="team-edit-companion">serve junto com {p.companionName}</span>
+                      )}
+                    </span>
+                    <span className="team-edit-actions">
+                      <button
+                        type="button"
+                        className="button-secondary team-edit-button"
+                        disabled={busy}
+                        aria-label={`Trocar ${p.name}`}
+                        onClick={() => setSheet({ kind: 'replace', out: p })}
+                      >
+                        Trocar
+                      </button>
+                      <button
+                        type="button"
+                        className="button-secondary team-edit-button team-edit-remove"
+                        disabled={busy}
+                        aria-label={`Remover ${p.name}`}
+                        onClick={() => setRemoving(p)}
+                      >
+                        Remover
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </section>
 
           {/* Cada mudança já foi gravada: o botão só dá o fim da tarefa e volta. */}
@@ -235,15 +265,18 @@ function TeamEditPage() {
             onClose={() => setSheet(null)}
             label="Editar time"
             title={sheet ? sheetTitle(sheet) : ''}
+            tall={sheet !== null && sheet.kind !== 'coordinator'}
           >
             {/* A chave recria a lista a cada passo: ela abre sempre do começo. */}
             <div key={sheet?.kind} className="date-list">
-              {(sheet?.kind === 'add' || sheet?.kind === 'replace') &&
-                candidates.map((c) => (
-                  <SheetOption key={c.id} label={c.name} count={c.otherEvents.length} hint={candidateHint(c)} onClick={() => pick(c)} />
-                ))}
-              {(sheet?.kind === 'add' || sheet?.kind === 'replace') && candidates.length === 0 && (
-                <p className="sched-muted">Todas as pessoas que podem servir já estão no time.</p>
+              {(sheet?.kind === 'add' || sheet?.kind === 'replace') && (
+                <CandidateList
+                  candidates={candidates}
+                  // Ao trocar, quem já serve no mês aparece: os dois podem trocar de lugar.
+                  defaultFilters={sheet.kind === 'add' ? ['notScheduled', 'notBlocked'] : ['notBlocked']}
+                  hintFor={candidateHint}
+                  onPick={pick}
+                />
               )}
 
               {sheet?.kind === 'place' && (

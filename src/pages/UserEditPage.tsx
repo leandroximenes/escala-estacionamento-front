@@ -251,6 +251,16 @@ function UserEditPage() {
             )}
           </section>
 
+          {/* Cada mudança já foi gravada: os dois só voltam à Equipe. Por isso "Voltar", e não "Cancelar", que prometeria desfazer. */}
+          <div className="user-edit-done">
+            <button type="button" className="button-secondary" disabled={saving} onClick={() => navigate('/equipe')}>
+              Voltar
+            </button>
+            <button type="button" className="button-primary" disabled={saving} onClick={() => navigate('/equipe')}>
+              Concluir
+            </button>
+          </div>
+
           {feedback && (
             <Toast
               // key nova a cada aviso: um "Salvo." seguido de outro recomeça os 3 s.

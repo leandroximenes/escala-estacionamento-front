@@ -12,8 +12,8 @@ type Props = {
 }
 
 /**
- * A mensagem ao voluntário (vai servir ou já serviu) e a próxima escala, com
- * os times de todos. Não mostra nada enquanto carrega.
+ * A mensagem ao voluntário (vai servir ou já serviu) e as próximas escalas
+ * até o fim do mês, com os times de todos. Não mostra nada enquanto carrega.
  */
 function HomeSchedule({ userId, version }: Props) {
   const [schedule, setSchedule] = useState<MonthSchedule | null>(null)
@@ -51,7 +51,10 @@ function HomeSchedule({ userId, version }: Props) {
   const served = mine.some((ev) => ev.finished && ev.arrivesAt.startsWith(currentMonth))
 
   const nextDay = events.find((ev) => !ev.finished)?.arrivesAt.slice(0, 10)
-  const nextEvents = nextDay ? events.filter((ev) => ev.arrivesAt.startsWith(nextDay)) : []
+  // Do próximo dia com evento até o fim do mês dele. O dia entra inteiro, com o que já terminou.
+  const nextEvents = nextDay
+    ? events.filter((ev) => ev.arrivesAt >= nextDay && ev.arrivesAt.startsWith(nextDay.slice(0, 7)))
+    : []
   const pick = (phrases: string[]) => phrases[Math.floor(luck * phrases.length)]
 
   return (
