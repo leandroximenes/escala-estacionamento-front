@@ -39,14 +39,14 @@
 
 .page-header-back {
   padding: 0 0.5rem;
-  color: var(--muted);
+  color: var(--neutral);
 }
 
 .page-header-home:hover,
 .page-header-home:focus-visible,
 .page-header-back:hover,
 .page-header-back:focus-visible {
-  background: rgb(11 61 145 / 0.08);
+  background: var(--primary-soft);
 }
 
 .page-header h1 {

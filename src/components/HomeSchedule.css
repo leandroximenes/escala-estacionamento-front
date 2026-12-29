@@ -6,8 +6,8 @@
   padding: 1.5rem 1.25rem;
   border-radius: 1rem;
   background: var(--primary);
-  box-shadow: 0 6px 16px rgb(15 23 42 / 0.25);
-  color: #fff;
+  box-shadow: 0 6px 16px var(--shadow-strong);
+  color: var(--on-color);
   text-align: center;
 }
 
@@ -31,7 +31,7 @@
 .home-message p {
   margin: 0;
   padding-top: 0.75rem;
-  border-top: 1px solid rgb(255 255 255 / 0.3);
+  border-top: 1px solid var(--on-color-soft);
   font-style: italic;
   text-wrap: balance;
 }

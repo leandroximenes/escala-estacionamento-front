@@ -12,10 +12,10 @@
   min-height: 3.5rem;
   padding: 0.25rem 0.25rem 0.25rem 1rem;
   border-radius: 0.75rem;
-  color: #fff;
+  color: var(--on-color);
   font-size: 1.0625rem;
   font-weight: 600;
-  box-shadow: 0 6px 20px rgb(15 23 42 / 0.25);
+  box-shadow: 0 6px 20px var(--shadow-strong);
   transform: translateX(-50%);
   animation: toast-in 0.2s ease-out;
 }
@@ -39,7 +39,7 @@
   border: 0;
   border-radius: 999px;
   background: none;
-  color: #fff;
+  color: var(--on-color);
   font-size: 1.75rem;
   line-height: 1;
   cursor: pointer;
@@ -47,7 +47,7 @@
 
 .toast-close:hover,
 .toast-close:focus-visible {
-  background: rgb(255 255 255 / 0.2);
+  background: var(--on-color-soft);
 }
 
 @keyframes toast-in {

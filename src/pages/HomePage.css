@@ -13,7 +13,7 @@
   width: min(60vw, 240px);
   height: auto;
   border-radius: 1.5rem;
-  box-shadow: 0 4px 16px rgb(11 61 145 / 0.15);
+  box-shadow: 0 4px 16px var(--primary-shadow);
 }
 
 .home h1 {
@@ -24,7 +24,7 @@
 
 .home-subtitle {
   margin: 0;
-  color: var(--muted);
+  color: var(--neutral);
 }
 
 /* Login */
@@ -49,14 +49,15 @@
   border: 0;
   border-radius: 999px;
   background: var(--primary);
-  color: #fff;
+  color: var(--on-color);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
 .signin-google:disabled {
-  opacity: 0.6;
+  background: var(--border);
+  color: var(--neutral);
   cursor: default;
 }
 
@@ -67,14 +68,14 @@
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
 }
 
 .signin-busy {
   margin: 0;
   min-height: 2.75rem;
   line-height: 2.75rem;
-  color: var(--muted);
+  color: var(--neutral);
 }
 
 .signin-error {
@@ -100,7 +101,7 @@
   padding: calc(env(safe-area-inset-top) + 0.5rem) calc(env(safe-area-inset-right) + 1rem) 0.5rem
     calc(env(safe-area-inset-left) + 1rem);
   background: var(--surface);
-  box-shadow: 0 1px 3px rgb(15 23 42 / 0.1);
+  box-shadow: 0 1px 3px var(--shadow);
 }
 
 @media (min-width: 32rem) {
@@ -171,7 +172,7 @@
   z-index: 20;
   display: flex;
   justify-content: flex-start;
-  background: rgb(15 23 42 / 0.4);
+  background: var(--overlay);
 }
 
 .menu-drawer {
@@ -185,7 +186,7 @@
   padding: calc(env(safe-area-inset-top) + 0.5rem) 1rem calc(env(safe-area-inset-bottom) + 1rem)
     calc(env(safe-area-inset-left) + 1rem);
   background: var(--bg);
-  box-shadow: 4px 0 16px rgb(15 23 42 / 0.2);
+  box-shadow: 4px 0 16px var(--shadow-strong);
   animation: menu-in 0.18s ease-out;
 }
 
@@ -227,7 +228,7 @@
   padding: 0.5rem 1rem;
   border-radius: 0.75rem;
   background: var(--surface);
-  box-shadow: 0 1px 3px rgb(15 23 42 / 0.1);
+  box-shadow: 0 1px 3px var(--shadow);
   color: var(--text);
   text-decoration: none;
 }
@@ -252,7 +253,7 @@
 }
 
 .menu-item-hint {
-  color: var(--muted);
+  color: var(--neutral);
   font-size: 0.875rem;
 }
 
@@ -260,7 +261,7 @@
   width: 100%;
   margin: 0.5rem 0;
   border: 0;
-  border-top: 1px solid rgb(15 23 42 / 0.15);
+  border-top: 1px solid var(--border);
 }
 
 .menu-signout {
@@ -276,7 +277,7 @@
 /* Versão do app: no login e no fim do menu */
 .app-version {
   margin: 0;
-  color: var(--muted);
+  color: var(--neutral);
   font-size: 0.8125rem;
   text-align: center;
 }

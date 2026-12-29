@@ -27,7 +27,7 @@
   padding: 1rem;
   border-radius: 0.75rem;
   background: var(--surface);
-  box-shadow: 0 1px 3px rgb(15 23 42 / 0.1);
+  box-shadow: 0 1px 3px var(--shadow);
   text-align: left;
 }
 
@@ -39,7 +39,7 @@
 }
 
 .status dt {
-  color: var(--muted);
+  color: var(--neutral);
 }
 
 .status dd {
@@ -58,7 +58,7 @@
   border: 0;
   border-radius: 0.5rem;
   background: var(--primary);
-  color: #fff;
+  color: var(--on-color);
   font: inherit;
   font-weight: 600;
 }

@@ -15,7 +15,7 @@
   padding: 1.25rem 1rem;
   border: 2px solid var(--warn);
   border-radius: 0.75rem;
-  background: #fef3c7;
+  background: var(--warn-soft);
   font-size: 1.125rem;
   line-height: 1.4;
 }
@@ -46,7 +46,7 @@
   align-items: center;
   gap: 0.25rem;
   padding-right: 0.5rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
   background: var(--surface);
 }
@@ -84,7 +84,7 @@
 .swap-day {
   border-radius: 0.75rem;
   background: var(--surface);
-  box-shadow: 0 1px 3px rgb(15 23 42 / 0.1);
+  box-shadow: 0 1px 3px var(--shadow);
 }
 
 .swap-day summary {

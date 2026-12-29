@@ -45,6 +45,7 @@ Os nomes da primeira coluna são os que usamos na conversa para falar de cada te
 | **Passo a passo da escala** | `/escala/:monthId?p=1..4` | `ScheduleWizardPage` | admin | 4 etapas, com avançar e voltar livres; sem `?p=` abre onde parou (rascunho manual → 3, escala montada → 4, algoritmo gerando ou com falha → 3, senão 1): a barra do topo é um fluxo, com ✓ nas etapas feitas, a atual em azul, e a 3ª aberta em três caminhos (📥 Importada, 🤖 Algoritmo, ✍️ Manual), com o do mês em destaque: 1) Pendentes: quem não respondeu, com botão "Não pode" por linha (sem confirmação); 2) Disponíveis: por evento, disponíveis e quantos coordenam; 3) Montagem: sem escala, a escolha "Algoritmo" ou "Manual"; no manual, "Começar a montar" e depois os eventos com "Editar" (abre Editar time); em qualquer rascunho, o aviso com "Trocar forma de montagem para algoritmo" ou "Trocar forma de montagem para manual" (exclui o rascunho, com confirmação, e volta à escolha, já no outro caminho); no algoritmo, regras "Valem sempre" e "Só nesta escala" e um quadro com a única ação (gerar algoritmo, gerar complemento, gerando, falhou com motivo, pronto sem custo, ou, com a escala montada, o algoritmo usado nela e as regras que ele leu); 4) Resultado: "Montar a escala" (só enquanto não foi montada), os times (com o mínimo e o atual de cada um) ou erros detalhados; o selo "Rascunho", com "Editar" nos eventos, "Tornar oficial" (avisa o que falta, sem impedir) e "Excluir rascunho", os dois com confirmação, ou o selo "Oficial"; "Fora da escala" com "O par não pôde servir", "Não responderam", "Não terminaram o cadastro" e "Dispensados" |
 | **Ajustar escala** | `/ajustar-escala`, `?mes=AAAA-MM` | `MonthSchedulePage adjust` | admin | Item "Ajustar escala" (✏️) do menu: a "Escala do mês" com "Editar" (abre Editar time) em cada evento que não terminou; só mostra os meses com escala oficial |
 | **Editar time** | `/ajustar-escala/:eventId`, `?de=pendencias`, `montagem` ou `resultado` | `TeamEditPage` | admin | Dois cartões: o do evento, com "Editar evento" (abre o formulário do evento na própria tela, no lugar do time, com "Salvar evento" e "Cancelar"); e o do time, com a linha "Mínimo" e "Atual" (com aviso abaixo do mínimo), "Adicionar pessoas" (marca várias com checkbox e confirma no pé da lista) e, dentro dele, o coordenador ("Escolher" ou "Mudar", entre os integrantes) e os integrantes, com "Trocar" e "Remover" (com confirmação) por pessoa; a lista de quem pode entrar tem os filtros "Não foi escalado no mês", "Pode neste dia" e "Pode coordenar" (e "Folgou mês passado", só anunciado como "Em breve"), com a contagem no mesmo quadro, e a sanfona "Legenda dos ícones", com um checkbox por ícone que só mostra ou esconde o ícone; cada pessoa traz quantas vezes serve no mês, ao lado do nome, ícones (pode ou não neste dia, pode coordenar, não foi escalada no mês, falta de resposta, cadastro não terminado) e, em texto, em que eventos já serviu ou vai servir e com quem serve junto (sem impedir). Ao trocar por quem já serve em outro evento, pergunta se os dois trocam de lugar. Vale na hora; "Concluir" e "Voltar" levam às Pendências, à etapa de Gerar escala (Montagem ou Resultado) ou a Ajustar escala, no mês do evento |
+| **Guia de estilo** | `/guia-de-estilo` | `StyleGuidePage` | admin | Item "Guia de estilo" (🎨) do menu: os temas com as quatro cores e "Em uso"; "Experimentar cores soltas" (primary e secondary de uma lista pronta); os exemplos com os componentes do app, que mudam só ali; onde usar cada cor; e "Aplicar para todos", preso no pé, com confirmação (mostra a mensagem que as pessoas vão ler) |
 | **Volta do login** | `/login/callback` | `LoginCallbackPage` | — | Recebe a volta do Google; sem interface própria |
 | **Status** | `/status` | `StatusPage` | qualquer um | Status da API e do banco (sem link: só digitando a URL) |
 
@@ -64,12 +65,13 @@ frontend/
     ├── main.tsx          ← monta o React
     ├── App.tsx           ← rotas (BrowserRouter)
     ├── pages/            ← uma tela por arquivo (Página.tsx + Página.css); lista em "Telas"
-    ├── assets/logo.svg   ← logo usado nas telas (cópia de public/icons/icon.svg)
-    ├── index.css         ← tokens de cor (azul #0b3d91, creme #fdf3e3) e estilos globais
+    ├── styles/tokens.css ← todas as cores do app, por tema; nenhum outro arquivo escreve cor direto (`npm run lint` confere)
+    ├── index.css         ← estilos globais e botões
     ├── vite-env.d.ts     ← tipos de import.meta.env (VITE_API_URL, VITE_GOOGLE_CLIENT_ID)
+    ├── theme/            ← nome e mensagem dos temas, tema em vigor e o aviso de troca (cores em styles/tokens.css)
     ├── auth/             ← login com Google (redirecionamento), AuthProvider, guarda de rotas
     ├── components/       ← componentes reutilizáveis (Avatar, DatePicker, Switch, ConfirmDialog, Toast,
-    │                       CandidateList, EventForm, HomeSchedule, MySwaps, OpenSwaps, NoCoordinator, PendingSection, SwapCard, WhatsAppLink, TeamDays, TeamStats, PageHeader, BottomSheet, MonthPicker, TimePicker, RadioOptions, WizardSteps, RuleEditor,
+    │                       CandidateList, EventForm, HomeSchedule, Logo, MySwaps, OpenSwaps, NoCoordinator, PendingSection, SwapCard, WhatsAppLink, TeamDays, TeamStats, PageHeader, BottomSheet, MonthPicker, TimePicker, RadioOptions, WizardSteps, RuleEditor,
     │                       MentionTextarea, RuleText)
     └── api/client.ts     ← chamadas à API (espelha ../backend/openapi.yaml) e token de sessão
 ```
@@ -82,7 +84,7 @@ frontend/
 - `npm start`: serve o `dist/` como no Heroku (`serve -s`, porta `$PORT` ou 3000)
 - `npm run preview`: serve o `dist/` localmente, para testar PWA/instalação
   (abre em `http://localhost:4173/`)
-- `npm run lint`: oxlint
+- `npm run lint`: oxlint e a checagem de cores (`scripts/check-colors.mjs`: cor fora de `tokens.css` e contraste dos temas)
 - `npm run android`: liga a porta 5173 do celular (USB) ao Vite do computador
 - `npm run release`: nova versão com **release-it** (`.release-it.js`): roda lint e
   build, sobe a versão no `package.json`, atualiza o `CHANGELOG.md`, commita
@@ -127,7 +129,7 @@ interações são pensados para ele; o desktop não é alvo de design.
 
 - O app precisa continuar **instalável** (Android/Chrome e iOS/Safari):
   manifest válido, service worker registrado, ícones 192 e 512, `display: standalone`.
-- Identidade visual: `theme_color` `#0b3d91` (azul) e `background_color` `#fdf3e3` (creme), as cores do logo "alicerce".
+- Identidade visual: `theme_color` `#0b3d91` (azul) e `background_color` `#fdf3e3` (creme), as cores do logo "alicerce". Valem para o ícone e a abertura do app instalado; dentro do app, as cores são as do tema em vigor (spec `app-theme`).
 - `lang="pt-BR"` no HTML.
 - Pensar **mobile-first**: a maior parte do uso será pelo celular. Alvos de toque
   com pelo menos ~44px e respeito à safe-area (notch).

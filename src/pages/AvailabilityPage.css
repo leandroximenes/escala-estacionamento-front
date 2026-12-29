@@ -2,33 +2,33 @@
 
 /* Selos de situação na lista */
 .avail-badge-pending {
-  background: #fef3c7;
+  background: var(--warn-soft);
   color: var(--warn);
 }
 
 .avail-badge-answered {
-  background: #dcfce7;
+  background: var(--ok-soft);
   color: var(--ok);
 }
 
 .avail-badge-upcoming {
-  background: var(--bg);
-  color: var(--primary);
+  background: var(--secondary-soft);
+  color: var(--secondary);
 }
 
 .avail-badge-closed {
-  background: #e2e8f0;
-  color: var(--muted);
+  background: var(--border);
+  color: var(--neutral);
 }
 
 /* Destaque do evento especial e marca "Não posso" na visualização */
 .avail-badge-special {
-  background: var(--primary);
-  color: #fff;
+  background: var(--secondary);
+  color: var(--on-color);
 }
 
 .avail-badge-cannot {
-  background: #fee2e2;
+  background: var(--error-soft);
   color: var(--error);
 }
 
@@ -67,7 +67,7 @@
   gap: 0.75rem;
   min-height: 3.5rem;
   padding: 0.75rem 1rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
   background: var(--surface);
   cursor: pointer;
@@ -96,7 +96,7 @@
 
 .avail-row-marked {
   border-color: var(--error);
-  background: #fef2f2;
+  background: var(--error-soft);
 }
 
 /* Aviso da visualização simples (fora da votação) */
@@ -104,7 +104,7 @@
   margin: 0;
   padding: 0.75rem 1rem;
   border-radius: 0.5rem;
-  background: var(--bg);
-  color: var(--primary);
+  background: var(--secondary-soft);
+  color: var(--secondary);
   font-weight: 600;
 }

@@ -8,7 +8,7 @@
 }
 
 .admin-loading {
-  color: var(--muted);
+  color: var(--neutral);
 }
 
 .admin-error {
@@ -37,7 +37,7 @@
   padding: 0.75rem 0.5rem 0.75rem 0.75rem;
   border-radius: 0.75rem;
   background: var(--surface);
-  box-shadow: 0 1px 3px rgb(15 23 42 / 0.1);
+  box-shadow: 0 1px 3px var(--shadow);
 }
 
 /* Barrinha antes da foto: verde = ativo, cinza = inativo */
@@ -53,11 +53,11 @@
 }
 
 .admin-status-excused {
-  background: #eab308; /* amarelo: dispensado da escala */
+  background: var(--excused);
 }
 
 .admin-status-inactive {
-  background: #94a3b8;
+  background: var(--neutral-mid);
 }
 
 .admin-user-text {
@@ -75,12 +75,12 @@
 }
 
 .admin-user-note {
-  color: var(--muted);
+  color: var(--neutral);
   font-size: 0.875rem;
 }
 
 .admin-you {
-  color: var(--muted);
+  color: var(--neutral);
   font-weight: 400;
 }
 

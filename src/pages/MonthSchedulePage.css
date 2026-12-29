@@ -15,19 +15,19 @@
 .month-nav button {
   width: 2.75rem; /* alvo de toque */
   height: 2.75rem;
-  border: 1px solid var(--primary);
+  border: 1px solid var(--secondary);
   border-radius: 0.5rem;
   background: var(--surface);
-  color: var(--primary);
+  color: var(--secondary);
   font-size: 1.5rem;
   line-height: 1;
   cursor: pointer;
 }
 
 .month-nav button:disabled {
-  border-color: #cbd5e1;
+  border-color: var(--border-strong);
   background: transparent;
-  color: #94a3b8;
+  color: var(--neutral-mid);
   cursor: default;
 }
 

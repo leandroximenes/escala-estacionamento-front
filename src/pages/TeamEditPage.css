@@ -42,7 +42,7 @@
 
 .team-edit-part h3 {
   margin-bottom: 0.25rem;
-  color: var(--muted);
+  color: var(--neutral);
   font-size: 0.9375rem;
 }
 
@@ -62,7 +62,7 @@
 }
 
 .team-edit-row + .team-edit-row {
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--border);
 }
 
 .team-edit-name {
@@ -90,15 +90,10 @@
   padding: 0 0.75rem;
 }
 
-.team-edit-remove {
-  border-color: var(--error);
-  color: var(--error);
-}
-
 /* Só informa: a dupla não impede nenhuma mudança */
 .team-edit-companion {
   display: block;
-  color: var(--muted);
+  color: var(--neutral);
   font-size: 0.875rem;
   font-weight: 400;
 }
