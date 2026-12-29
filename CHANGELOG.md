@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.24.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.23.0...v1.24.0) (2026-12-29)
+
+### Features
+
+* add color themes and the style guide page ([5335121](https://github.com/leandroximenes/escala-estacionamento-front/commit/533512117e2c1c0e5dcfca77d5226270f4b50f38))
+
 ## [1.23.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.22.0...v1.23.0) (2026-12-29)
 
 ### Features
