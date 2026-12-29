@@ -8,8 +8,10 @@ const FILTERS = {
   canCoordinate: { label: 'Pode coordenar', keep: (c: TeamCandidate) => c.canCoordinate },
 }
 
-/** O que é comum a muita gente vira ícone; a legenda, sempre à vista, diz o que é cada um. */
-const MARKS: { icon: string; label: string; has: (c: TeamCandidate) => boolean }[] = [
+type Mark = { icon: string; label: string; has: (c: TeamCandidate) => boolean }
+
+/** O que é comum a muita gente vira ícone; a legenda, que abre e fecha, diz o que é cada um. */
+const MARKS: Mark[] = [
   { icon: '✅', label: 'Pode neste dia', has: (c) => c.answered && !c.blocked },
   { icon: '🚫', label: 'Não pode neste dia', has: (c) => c.blocked },
   { icon: '⭐', label: 'Pode coordenar', has: (c) => c.canCoordinate },
@@ -19,8 +21,9 @@ const MARKS: { icon: string; label: string; has: (c: TeamCandidate) => boolean }
 ]
 
 /** Nome, ícones e, em texto, o que é só daquela pessoa (os dias em que serve, a dupla). */
-function CandidateInfo({ person, details }: { person: TeamCandidate; details: string[] }) {
+function CandidateInfo({ person, marks, details }: { person: TeamCandidate; marks: Mark[]; details: string[] }) {
   const times = person.otherEvents.length
+  const personMarks = marks.filter((m) => m.has(person))
   return (
     <span className="candidate-option-text">
       <span>
@@ -31,13 +34,15 @@ function CandidateInfo({ person, details }: { person: TeamCandidate; details: st
             ({times})
           </span>
         )}
-      </span>
-      <span className="candidate-marks">
-        {MARKS.filter((m) => m.has(person)).map((m) => (
-          <span key={m.icon} role="img" aria-label={m.label} title={m.label}>
-            {m.icon}
+        {personMarks.length > 0 && (
+          <span className="candidate-marks">
+            {personMarks.map((m) => (
+              <span key={m.icon} role="img" aria-label={m.label} title={m.label}>
+                {m.icon}
+              </span>
+            ))}
           </span>
-        ))}
+        )}
       </span>
       {details.map((d) => (
         <span key={d} className="candidate-detail">
@@ -67,6 +72,9 @@ type Props = {
 function CandidateList({ candidates, defaultFilters, detailsFor, onPick, onAdd }: Props) {
   const [picked, setPicked] = useState<number[]>([])
   const [active, setActive] = useState(defaultFilters)
+  // Só a exibição: desmarcar um ícone na legenda não tira ninguém da lista.
+  const [hiddenIcons, setHiddenIcons] = useState<string[]>([])
+  const visibleMarks = MARKS.filter((m) => !hiddenIcons.includes(m.icon))
   // Quem já foi marcado continua à vista: ninguém entra no time escondido por um filtro.
   const shown = candidates.filter((c) => picked.includes(c.id) || active.every((f) => FILTERS[f].keep(c)))
 
@@ -77,20 +85,23 @@ function CandidateList({ candidates, defaultFilters, detailsFor, onPick, onAdd }
   const toggle = (f: CandidateFilter) =>
     setActive((now) => (now.includes(f) ? now.filter((x) => x !== f) : [...now, f]))
 
+  const toggleIcon = (icon: string) =>
+    setHiddenIcons((now) => (now.includes(icon) ? now.filter((x) => x !== icon) : [...now, icon]))
+
   const togglePicked = (id: number) =>
     setPicked((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]))
 
   return (
     <>
-      <ul className="candidate-legend" aria-label="Legenda">
-        {MARKS.map((m) => (
-          <li key={m.icon}>
-            <span aria-hidden="true">{m.icon}</span> {m.label}
-          </li>
-        ))}
-      </ul>
-      <fieldset className="candidate-filters">
-        <legend>Mostrar só quem:</legend>
+      <div className="candidate-filters" role="group" aria-labelledby="candidate-filters-title">
+        <div className="candidate-filters-head">
+          <span id="candidate-filters-title" className="candidate-filters-title">
+            Filtro: mostrar só quem
+          </span>
+          <span className="candidate-count" role="status">
+            {shown.length} de {candidates.length} {candidates.length === 1 ? 'pessoa' : 'pessoas'}
+          </span>
+        </div>
         {FILTER_KEYS.map((f) => (
           <label key={f} className="candidate-filter">
             <input type="checkbox" checked={active.includes(f)} onChange={() => toggle(f)} />
@@ -102,10 +113,18 @@ function CandidateList({ candidates, defaultFilters, detailsFor, onPick, onAdd }
           <input type="checkbox" disabled />
           Folgou mês passado <small>Em breve</small>
         </label>
-      </fieldset>
-      <p className="candidate-count" role="status">
-        {shown.length} de {candidates.length} {candidates.length === 1 ? 'pessoa' : 'pessoas'}
-      </p>
+      </div>
+      <details className="candidate-legend">
+        <summary>Legenda dos ícones</summary>
+        <div className="candidate-legend-items">
+          {MARKS.map((m) => (
+            <label key={m.icon}>
+              <input type="checkbox" checked={!hiddenIcons.includes(m.icon)} onChange={() => toggleIcon(m.icon)} />
+              <span aria-hidden="true">{m.icon}</span> {m.label}
+            </label>
+          ))}
+        </div>
+      </details>
       {shown.length === 0 && (
         <div className="candidate-empty">
           <p className="sched-muted">Ninguém com esses filtros.</p>
@@ -117,7 +136,7 @@ function CandidateList({ candidates, defaultFilters, detailsFor, onPick, onAdd }
       {onPick &&
         shown.map((c) => (
           <button key={c.id} type="button" className="date-option candidate-option" onClick={() => onPick(c)}>
-            <CandidateInfo person={c} details={detailsFor(c)} />
+            <CandidateInfo person={c} marks={visibleMarks} details={detailsFor(c)} />
           </button>
         ))}
       {onAdd && (
@@ -125,7 +144,7 @@ function CandidateList({ candidates, defaultFilters, detailsFor, onPick, onAdd }
           {shown.map((c) => (
             <label key={c.id} className="date-option candidate-option">
               <input type="checkbox" checked={picked.includes(c.id)} onChange={() => togglePicked(c.id)} />
-              <CandidateInfo person={c} details={detailsFor(c)} />
+              <CandidateInfo person={c} marks={visibleMarks} details={detailsFor(c)} />
             </label>
           ))}
           <div className="candidate-add">
@@ -136,7 +155,7 @@ function CandidateList({ candidates, defaultFilters, detailsFor, onPick, onAdd }
               onClick={() => onAdd(candidates.filter((c) => picked.includes(c.id)))}
             >
               {picked.length === 0
-                ? 'Marque quem entra'
+                ? 'Adicionar'
                 : `Adicionar ${picked.length} ${picked.length === 1 ? 'pessoa' : 'pessoas'}`}
             </button>
           </div>
