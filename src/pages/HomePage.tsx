@@ -1,11 +1,11 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import type { Role } from '../api/client'
-import logo from '../assets/logo.svg'
 import { useAuth } from '../auth/AuthContext'
 import GoogleSignInButton from '../auth/GoogleSignInButton'
 import Avatar from '../components/Avatar'
 import HomeSchedule from '../components/HomeSchedule'
+import Logo from '../components/Logo'
 import MySwaps from '../components/MySwaps'
 import './HomePage.css'
 
@@ -30,6 +30,7 @@ const MENU: MenuItem[][] = [
   [
     { label: 'Gerenciar equipe', hint: 'Papéis, situação e contato', to: '/equipe', icon: '👥', roles: ['admin'] },
     { label: 'Pendências', hint: 'O que espera por você', to: '/pendencias', icon: '⏳', roles: ['admin'] },
+    { label: 'Guia de estilo', hint: 'Temas, cores e componentes', to: '/guia-de-estilo', icon: '🎨', roles: ['admin'] },
   ],
 ]
 
@@ -94,7 +95,7 @@ function HomePage() {
         </main>
       ) : (
         <main className="home">
-          <img className="home-logo" src={logo} alt="Alicerce Estacionamento" width={240} height={240} />
+          <Logo className="home-logo" size={240} label="Alicerce Estacionamento" />
           <h1>Escala Estacionamento</h1>
           <p className="home-subtitle">A escala do estacionamento na palma da mão.</p>
           <GoogleSignInButton />

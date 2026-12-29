@@ -1,0 +1,93 @@
+/* Todas as cores do app. Nenhum outro arquivo escreve cor direto (o lint confere,
+   em scripts/check-colors.mjs). Tema novo: um bloco [data-theme] aqui e uma linha
+   em src/theme/themes.ts.
+
+   primary    botão principal, títulos, links, item marcado, contorno de foco
+   secondary  botão secundário, selos, destaques
+   neutral    textos de apoio, bordas, fundos discretos
+   bg         atrás de tudo */
+
+/* 1. Base: o que cada tema define */
+:root,
+[data-theme='default'] {
+  --primary: #0b3d91; /* azul do logo */
+  --secondary: #8a5a00;
+  --neutral: #56607a;
+  --bg: #fdf3e3; /* creme do logo */
+}
+
+[data-theme='christmas'] {
+  --primary: #166534;
+  --secondary: #8a5a00; /* dourado: vinho se confundia com o botão de remover */
+  --neutral: #5f5b57;
+  --bg: #fbf3ee;
+}
+
+[data-theme='new-year'] {
+  --primary: #8a5a00;
+  --secondary: #1e3a8a;
+  --neutral: #5f5b57;
+  --bg: #fbf7ea;
+}
+
+[data-theme='easter'] {
+  --primary: #6b21a8;
+  --secondary: #8a5a00;
+  --neutral: #625a6e;
+  --bg: #f8f3fb;
+}
+
+/* 2. Fixas: iguais em todo tema. Sucesso, aviso e erro têm significado */
+:root {
+  --surface: #ffffff;
+  --text: #0f172a;
+  --on-color: #ffffff; /* texto e detalhe sobre fundo colorido */
+  --on-color-soft: rgb(255 255 255 / 0.25);
+
+  --ok: #15803d;
+  --ok-soft: #dcfce7;
+  --warn: #b45309;
+  --warn-soft: #fef3c7;
+  --warn-strong: #92400e; /* texto sobre --warn-soft */
+  --error: #b91c1c;
+  --error-soft: #fee2e2;
+  --excused: #eab308; /* amarelo: dispensado da escala */
+
+  --shadow: rgb(15 23 42 / 0.1);
+  --shadow-strong: rgb(15 23 42 / 0.25);
+  --overlay: rgb(15 23 42 / 0.45);
+}
+
+/* 3. Derivadas da base. São calculadas onde são declaradas: por isso também em
+   [data-theme], senão um trecho da tela com outro tema herdaria os tons do <html>.
+   Primeiro a reserva, para celular sem color-mix() (antes do iOS 16.2 e do Chrome 111). */
+:root,
+[data-theme] {
+  --primary-soft: #eef0f3;
+  --primary-border: var(--neutral);
+  --primary-shadow: var(--shadow);
+  --secondary-soft: #f3f1ed;
+  --secondary-fill: #ecebe8;
+  --secondary-border: var(--neutral);
+  --neutral-soft: #f1f2f4;
+  --neutral-mid: #969cad;
+  --border: #e4e6ea;
+  --border-strong: #d0d2da;
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  :root,
+  [data-theme] {
+    --primary-soft: color-mix(in srgb, var(--primary) 9%, transparent);
+    --primary-border: color-mix(in srgb, var(--primary) 25%, transparent);
+    --primary-shadow: color-mix(in srgb, var(--primary) 15%, transparent);
+    --secondary-soft: color-mix(in srgb, var(--secondary) 10%, transparent);
+    /* Fundo do botão secundário. Acima de 14%, a letra em --secondary perde contraste */
+    --secondary-fill: color-mix(in srgb, var(--secondary) 14%, white);
+    --secondary-border: color-mix(in srgb, var(--secondary) 40%, white);
+    --neutral-soft: color-mix(in srgb, var(--neutral) 8%, white);
+    --neutral-mid: color-mix(in srgb, var(--neutral) 62%, white);
+    --border: color-mix(in srgb, var(--neutral) 16%, white);
+    --border-strong: color-mix(in srgb, var(--neutral) 28%, white);
+  }
+}

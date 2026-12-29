@@ -6,7 +6,7 @@
   width: 100%;
   min-height: 2.75rem; /* alvo de toque */
   padding: 0 0.75rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border-strong);
   border-radius: 0.5rem;
   background: var(--surface);
   color: var(--text);
@@ -18,7 +18,7 @@
 }
 
 .date-field-empty {
-  color: var(--muted);
+  color: var(--neutral);
 }
 
 .date-field:focus-visible {
@@ -51,7 +51,7 @@
   border-radius: 1rem 1rem 0 0;
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 -4px 24px rgb(15 23 42 / 0.2);
+  box-shadow: 0 -4px 24px var(--shadow-strong);
 }
 
 /* No topo, com uma folga em volta para parecer uma janela; cresce até quase a
@@ -76,7 +76,7 @@
 }
 
 .date-sheet::backdrop {
-  background: rgb(15 23 42 / 0.45);
+  background: var(--overlay);
 }
 
 @keyframes date-sheet-up {
@@ -103,7 +103,7 @@
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  color: var(--muted);
+  color: var(--neutral);
 }
 
 .date-crumb {
@@ -111,7 +111,7 @@
   border: 0;
   border-radius: 999px;
   background: none;
-  color: var(--muted);
+  color: var(--neutral);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -133,7 +133,7 @@ button.date-crumb:disabled {
   border: 0;
   border-radius: 999px;
   background: none;
-  color: var(--muted);
+  color: var(--neutral);
   font-size: 1.75rem;
   line-height: 1;
   cursor: pointer;
@@ -161,7 +161,7 @@ button.date-crumb:disabled {
 .date-option {
   min-height: 2.75rem;
   padding: 0 0.25rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 0.5rem;
   background: var(--surface);
   color: var(--text);
@@ -183,11 +183,11 @@ button.date-crumb:disabled {
 .date-option[aria-pressed='true'] {
   border-color: var(--primary);
   background: var(--primary);
-  color: #fff;
+  color: var(--on-color);
   font-weight: 700;
 }
 
 .date-option:disabled {
-  color: #cbd5e1;
+  color: var(--border-strong);
   cursor: default;
 }

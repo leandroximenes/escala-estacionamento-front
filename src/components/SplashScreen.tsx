@@ -1,4 +1,4 @@
-import logo from '../assets/logo.svg'
+import Logo from './Logo'
 import './SplashScreen.css'
 
 /**
@@ -8,7 +8,7 @@ import './SplashScreen.css'
 function SplashScreen({ message }: { message?: string }) {
   return (
     <main className="splash" aria-busy="true" aria-label="Carregando">
-      <img className="splash-logo" src={logo} alt="" width={200} height={200} />
+      <Logo className="splash-logo" size={200} />
       <h1>Escala Estacionamento</h1>
       <p className="splash-subtitle">{message ?? 'A escala do estacionamento na palma da mão.'}</p>
     </main>

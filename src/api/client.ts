@@ -717,6 +717,19 @@ export async function getTeamsWithoutCoordinator(signal?: AbortSignal): Promise<
   return res.events
 }
 
+// --- Tema do app ---
+
+/** Tema em vigor (sem login). Pode ser um que esta versão do app ainda não tem. */
+export async function getTheme(signal?: AbortSignal): Promise<string> {
+  const res = await apiFetch<{ theme: string }>('/api/theme', { signal })
+  return res.theme
+}
+
+/** Aplica um tema para todos. Só admin. Erro: 400 invalid_theme. */
+export async function applyTheme(theme: string): Promise<void> {
+  await apiFetch<{ theme: string }>('/api/admin/theme', { method: 'PUT', body: { theme } })
+}
+
 /** Encerra a sessão no backend. O token local é apagado mesmo se a chamada falhar. */
 export async function logout(): Promise<void> {
   try {

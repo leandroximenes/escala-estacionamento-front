@@ -1017,7 +1017,7 @@ function ResultStep({
               </button>
               <button
                 type="button"
-                className="button-secondary wiz-delete"
+                className="button-secondary button-remove"
                 disabled={busy}
                 onClick={() => setConfirming("delete")}
               >

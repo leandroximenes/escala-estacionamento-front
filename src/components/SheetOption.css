@@ -10,7 +10,7 @@
 }
 
 .sheet-option-hint {
-  color: var(--muted);
+  color: var(--neutral);
   font-size: 0.875rem;
   font-weight: 400;
 }

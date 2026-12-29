@@ -17,7 +17,7 @@
 
 .rule-counter {
   flex: none;
-  color: var(--muted);
+  color: var(--neutral);
   font-variant-numeric: tabular-nums;
 }
 
@@ -36,7 +36,7 @@
   position: fixed;
   inset: 0;
   z-index: 1;
-  background: rgb(15 23 42 / 0.35);
+  background: var(--overlay);
 }
 
 /* Lista de pessoas: popup fixo logo acima do texto (posição vem do MentionTextarea). */
@@ -48,14 +48,14 @@
   overflow: hidden;
   border-radius: 0.75rem;
   background: var(--surface);
-  box-shadow: 0 8px 28px rgb(15 23 42 / 0.35);
+  box-shadow: 0 8px 28px var(--shadow-strong);
 }
 
 .rule-suggestions-count {
   margin: 0;
   padding: 0.375rem 0.75rem;
   background: var(--primary);
-  color: #fff;
+  color: var(--on-color);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -98,7 +98,7 @@
 }
 
 .rule-mentioned-label {
-  color: var(--muted);
+  color: var(--neutral);
   font-size: 0.8125rem;
   font-weight: 600;
 }
@@ -115,7 +115,7 @@
 .rule-mentioned li {
   padding: 0.125rem 0.5rem;
   border-radius: 999px;
-  background: #e0e7f5;
+  background: var(--primary-soft);
   color: var(--primary);
   font-size: 0.8125rem;
   font-weight: 600;
@@ -140,7 +140,7 @@
 
 .rule-check-hint {
   display: block;
-  color: var(--muted);
+  color: var(--neutral);
   font-size: 0.8125rem;
   font-weight: 400;
 }

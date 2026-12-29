@@ -6,6 +6,15 @@
     <meta name="theme-color" content="#0b3d91" />
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <!-- Último tema visto no aparelho, antes de pintar a tela (ver src/theme/) -->
+    <script>
+      try {
+        const theme = localStorage.getItem('app_theme')
+        if (theme) document.documentElement.dataset.theme = theme
+      } catch {
+        // sem localStorage: segue no tema padrão
+      }
+    </script>
     <title>Escala Estacionamento</title>
   </head>
   <body>

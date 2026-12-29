@@ -1,13 +1,6 @@
-:root {
-  --bg: #fdf3e3; /* creme do logo */
-  --surface: #ffffff;
-  --text: #0f172a;
-  --muted: #56607a;
-  --primary: #0b3d91; /* azul do logo */
-  --ok: #15803d;
-  --warn: #b45309;
-  --error: #b91c1c;
+@import './styles/tokens.css';
 
+:root {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -43,23 +36,40 @@ body {
 .button-primary {
   border: 0;
   background: var(--primary);
-  color: #fff;
+  color: var(--on-color);
 }
 
 .button-secondary {
-  border: 1px solid var(--primary);
-  background: transparent;
-  color: var(--primary);
+  border: 1px solid var(--secondary-border);
+  background: var(--secondary-fill);
+  color: var(--secondary);
+}
+
+/* Junto com .button-secondary: a ação que tira ou exclui algo */
+.button-secondary.button-remove {
+  border-color: var(--error);
+  background: var(--error-soft);
+  color: var(--error);
 }
 
 .button-link {
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--neutral);
 }
 
+/* Desativado é cinza, e não a cor do tema desbotada, que ainda parece um botão que funciona */
 .button-primary:disabled,
-.button-secondary:disabled {
-  opacity: 0.6;
+.button-danger:disabled {
+  background: var(--border);
+  color: var(--neutral);
+  cursor: default;
+}
+
+.button-secondary:disabled,
+.button-secondary.button-remove:disabled {
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--neutral);
   cursor: default;
 }

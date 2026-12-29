@@ -270,7 +270,7 @@ function TeamEditPage() {
                       </button>
                       <button
                         type="button"
-                        className="button-secondary team-edit-button team-edit-remove"
+                        className="button-secondary team-edit-button button-remove"
                         disabled={busy}
                         aria-label={`Remover ${p.name}`}
                         onClick={() => setRemoving(p)}

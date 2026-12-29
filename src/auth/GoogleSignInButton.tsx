@@ -1,3 +1,4 @@
+// cores-livres: o G do Google tem as cores da marca dele
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
 import { googleClientId, startGoogleSignIn } from './google'
