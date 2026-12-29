@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.23.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.22.0...v1.23.0) (2026-12-29)
+
+### Features
+
+* let admins choose which icons show in the candidate list ([358e74d](https://github.com/leandroximenes/escala-estacionamento-front/commit/358e74dd8ad887fc75b278f88273ae0e67dfced1))
+
 ## [1.22.0](https://github.com/leandroximenes/escala-estacionamento-front/compare/v1.21.0...v1.22.0) (2026-12-23)
 
 ### Features
